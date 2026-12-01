@@ -1,0 +1,27 @@
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Conda / Virtualenvs
+.venv/
+venv/
+env/
+
+# Datasets & Heavy Artifacts (do not push raw data or large checkpoints)
+data/
+runs/
+weights/*.pt
+*.pt
+*.pth
+*.onnx
+*.zip
+*.tar
+*.tar.gz
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
