@@ -1,0 +1,5 @@
+Split,Imágenes,Instancias,Promedio / img,Mediana / img,Ocluidas (%)
+Train (100),100,2110,21.1,11.5,49.3
+Train (200),200,3922,19.61,11.5,45.3
+Train (300),300,5596,18.65,11.5,45.8
+Val (VisDrone),548,13969,25.49,20.0,54.6
