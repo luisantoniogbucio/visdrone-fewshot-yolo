@@ -144,7 +144,13 @@ def main() -> None:
 
             TABLES_DIR.mkdir(parents=True, exist_ok=True)
             log_path = TABLES_DIR / f"train_log_{args.profile}.csv"
-            pd.DataFrame(records).to_csv(log_path, index=False)
+            if log_path.exists():
+                prev = pd.read_csv(log_path)
+                prev = prev[prev["run"] != rec["run"]]
+                merged = pd.concat([prev, pd.DataFrame([rec])], ignore_index=True)
+            else:
+                merged = pd.DataFrame([rec])
+            merged.to_csv(log_path, index=False)
 
     print("\nResumen de corridas:")
     print(pd.DataFrame(records)[["run", "modelo", "imagenes", "epochs", "minutos", "status"]].to_string(index=False))

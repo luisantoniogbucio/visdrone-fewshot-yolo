@@ -1,0 +1,4 @@
+Modelo,key,Referencia,Precisión (%),Recall (%),F1 (%),AP@50,mAP@50-95,Infer (ms),FPS (infer),FPS (e2e),weights
+YOLO11,yolo11,Base COCO (sin Few-Shot),40.88,17.42,24.43,0.1484,0.0524,5.91,169.3,119.7,/home/jose/Programming/Vision/Drone_CV/weights/yolo11Extended_best.pt
+YOLOv8,yolov8,Base COCO (sin Few-Shot),41.81,18.08,25.25,0.1571,0.0564,4.4,227.4,146.1,/home/jose/Programming/Vision/Drone_CV/weights/yolov8Extended_best.pt
+YOLOv5,yolov5,Base COCO (sin Few-Shot),40.75,16.21,23.2,0.1395,0.0504,4.69,213.4,141.7,/home/jose/Programming/Vision/Drone_CV/weights/yolov5Extended_best.pt

@@ -101,7 +101,7 @@ DEFAULT_TRAIN_PARAMS: Dict = {
     "workers": 4,
     "seed": RANDOM_SEED,
     "deterministic": True,
-    "patience": 50,
+    "patience": 100,
     "degrees": 15.0,
     "hsv_h": 0.015,
     "hsv_s": 0.7,
