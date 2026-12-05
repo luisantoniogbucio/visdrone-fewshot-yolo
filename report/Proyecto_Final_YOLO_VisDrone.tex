@@ -1,0 +1,611 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1.8cm,top=1.85cm,bottom=1.8cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{color}
+\usepackage{colortbl}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+
+\definecolor{navy}{RGB}{15,41,66}
+\definecolor{tealaccent}{RGB}{13,148,136}
+\definecolor{slate}{RGB}{71,85,105}
+\definecolor{rowalt}{RGB}{241,245,249}
+\definecolor{boxbg}{RGB}{240,249,255}
+\definecolor{rulegray}{RGB}{203,213,225}
+\definecolor{codebg}{RGB}{248,250,252}
+
+\pdfinfo{
+  /Title (Deteccion de personas en imagenes aereas con modelos YOLO)
+  /Author (Jose Adolfo Vazquez Davila, Luis Antonio Guzman Bucio)
+}
+
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Referencias}
+\renewcommand{\labelitemi}{{\color{tealaccent}$\bullet$}}
+\renewcommand{\labelitemii}{{\color{slate}--}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.24}
+\setlength{\tabcolsep}{4.5pt}
+\setlength{\headheight}{19pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.78}
+
+% Estilo limpio de secciones con línea inferior
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-16pt \@plus -4pt \@minus -2pt}%
+  {8pt \@plus 2pt}%
+  {\Large\sffamily\bfseries\color{navy}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {-12pt \@plus -2pt \@minus -2pt}%
+  {5pt \@plus 1pt}%
+  {\large\sffamily\bfseries\color{tealaccent}}}
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\hspace{0.5em}}
+\makeatother
+
+\newcommand{\secrule}{\vspace{-4pt}{\color{tealaccent}\hrule height 1.1pt}\vspace{6pt}}
+\newcommand{\midrulethin}{\arrayrulecolor{rulegray}\hline\arrayrulecolor{black}}
+\newcommand{\toprulethick}{\arrayrulecolor{navy}\hline\hline\arrayrulecolor{black}}
+
+\newcommand{\callout}[2]{%
+  \vspace{4pt}
+  \noindent\fcolorbox{tealaccent}{boxbg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+      \vspace{3pt}
+      {\small\textbf{\color{navy}#1}\par\vspace{2pt}#2}
+      \vspace{3pt}
+    \end{minipage}%
+  }
+  \vspace{4pt}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{slate}\textit{Proyecto Final $\cdot$ Visión por Computadora}}
+\fancyhead[R]{\footnotesize\color{slate}\textit{Detección aérea con YOLO (Few-Shot + Reweighting)}}
+\fancyfoot[L]{\footnotesize\color{slate}Facultad de Ciencias, UNAM}
+\fancyfoot[R]{\footnotesize\color{slate}Página \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.5pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \footrulewidth\hfill}}
+
+\begin{document}
+
+% ========================== 1. PORTADA ==========================
+\thispagestyle{empty}
+\begin{flushleft}
+  {\color{tealaccent}\rule{\linewidth}{3pt}}
+  \vspace{0.9cm}
+
+  {\small\sffamily\bfseries\color{tealaccent} UNIVERSIDAD NACIONAL AUTÓNOMA DE MÉXICO}\\
+  {\small\sffamily\color{slate} Facultad de Ciencias $\cdot$ Visión por Computadora}\\
+  {\small\sffamily\color{slate} Semestre 2027-1 \quad$\cdot$\quad Entrega final: Diciembre de 2026}
+
+  \vspace{1.8cm}
+
+  {\Huge\sffamily\bfseries\color{navy} Detección de personas en imágenes aéreas con modelos YOLO\par}
+  \vspace{0.4cm}
+  {\large\sffamily\color{slate} Comparación de YOLOv5, YOLOv8 y YOLO11 bajo un enfoque\\
+  Few-Shot Learning con Reweighting sobre VisDrone2019-DET\par}
+
+  \vspace{0.7cm}
+  {\color{navy}\rule{6cm}{1.6pt}}
+\end{flushleft}
+
+\vspace{1.3cm}
+
+{\normalsize\sffamily\bfseries\color{navy} 1. Integrantes del equipo y roles}\vspace{0.2cm}
+
+\noindent\begin{tabularx}{\linewidth}{|>{\bfseries\color{navy}}p{5.0cm}|X|}
+  \hline
+  \rowcolor{navy}\color{white}Integrante & \color{white}\textbf{Rol principal y enfoque} \\
+  \hline
+  José Adolfo Vázquez Dávila & Arquitectura de modelos YOLO, adaptación de archivos YAML (\textit{few-shot} con \textit{reweighting}), ejecución de entrenamientos en GPU y análisis comparativo. \\
+  \midrulethin
+  \rowcolor{rowalt}
+  Luis Antonio Gúzman Bucio & Preparación y limpieza de VisDrone2019-DET, generación de subconjuntos de 100/200/300 imágenes, evaluación de métricas y elaboración de gráficas y reporte. \\
+  \hline
+\end{tabularx}
+
+\vspace{0.45cm}
+\textbf{\sffamily\color{navy}Organización y contribuciones individuales:}
+\begin{itemize}
+  \item \textbf{José Adolfo Vázquez Dávila:} Configuró el ambiente de trabajo en PyTorch/Ultralytics, verificó la transferencia de pesos desde los modelos base del curso, construyó los archivos \texttt{yolov8ExtendedFewShot.yaml} y \texttt{yolov5ExtendedFewShot.yaml}, corrió las pruebas piloto y los 9 entrenamientos en la RTX 3050, y documentó los cambios arquitectónicos.
+  \item \textbf{Luis Antonio Gúzman Bucio:} Se encargó de revisar la estructura de VisDrone2019-DET, filtrar regiones ignoradas y cajas inválidas, diseñar el muestreo balanceado por densidad (100, 200 y 300 imágenes), calcular las métricas de evaluación y velocidad (FPS), y organizar las visualizaciones y redacción del documento final.
+  \item \textbf{Trabajo conjunto:} Ambos integrantes definieron el planteamiento inicial del problema, revisaron los resultados de la primera presentación, decidieron acotar el experimento inicial a una sola clase (\texttt{person}) dejando el código listo para escalar a multiclase, y discutieron las tablas, gráficas y conclusiones finales.
+\end{itemize}
+
+\vfill
+\noindent\begin{minipage}{\linewidth}
+  {\color{rulegray}\rule{\linewidth}{0.7pt}}\\[4pt]
+  {\footnotesize\color{slate}\textbf{Profesor:} Sergio Rodolfo Cruz Gómez \hfill \textbf{Hardware:} NVIDIA GeForce RTX 3050 Laptop (4 GB VRAM)}
+\end{minipage}
+
+\newpage
+\setcounter{section}{1}
+
+% ========================== 2. DESCRIPCIÓN DEL PROBLEMA ==========================
+\section{Descripción del problema}
+\secrule
+
+\subsection{Objetivo}
+Entrenar, evaluar y comparar tres generaciones de modelos YOLO modificados con \textit{Few-Shot Learning} y \textit{reweighting} (\textbf{YOLOv5}, \textbf{YOLOv8} y \textbf{YOLO11}) para detectar personas en imágenes capturadas desde drones (\textbf{VisDrone2019-DET}), usando únicamente subconjuntos reducidos de entrenamiento de \textbf{100, 200 y 300 imágenes}. Con esto buscamos medir cómo cambia el rendimiento al aumentar la cantidad de datos y qué modelo ofrece el mejor balance entre exactitud y velocidad de inferencia (FPS).
+
+\subsection{Contexto y aplicaciones prácticas}
+La detección automática de personas en tomas aéreas se usa en problemas donde una cámara fija a nivel del suelo no alcanza a cubrir el área necesaria:
+\begin{itemize}
+  \item \textbf{Búsqueda y rescate:} localización rápida de personas en zonas amplias o de difícil acceso.
+  \item \textbf{Monitoreo urbano y gestión de multitudes:} conteo aproximado de peatones en avenidas, plazas, mercados o eventos masivos.
+  \item \textbf{Vigilancia y seguridad:} apoyo en recorridos aéreos preventivos donde se requiere procesar video cuadro a cuadro con baja latencia.
+\end{itemize}
+
+A diferencia de fotos convencionales a nivel de calle (como COCO), las imágenes de dron presentan un punto de vista oblicuo o cenital, alta densidad de objetos en un solo cuadro, oclusiones frecuentes (por árboles, techos, vehículos u otras personas) y personas muy pequeñas en píxeles.
+
+\subsection{Justificación y ajuste de alcance (de 10 clases a 1 clase escalable)}
+Etiquetar imágenes aéreas a mano es caro y lento porque una sola foto puede contener más de 100 personas diminutas. Por eso tiene sentido probar \textit{Few-Shot Learning} con \textit{reweighting}: permite estudiar qué tan bien se adapta un detector preentrenado al dominio aéreo cuando se cuenta con apenas 100 a 300 imágenes anotadas.
+
+En nuestra primera presentación propusimos usar las 10 clases de VisDrone2019-DET. Sin embargo, para este proyecto final seguimos la recomendación de la ayudantía y acotamos el experimento a \textbf{una sola clase: \texttt{person}} (uniendo \texttt{pedestrian} y \texttt{people} de VisDrone). Esta decisión se tomó por dos motivos prácticos:
+\begin{enumerate}
+  \item Con solo 100 imágenes de entrenamiento, varias de las 10 clases originales (como \texttt{awning-tricycle}, \texttt{tricycle} o \texttt{bus}) aparecen muy pocas veces, metiendo ruido al promedio de mAP.
+  \item Los modelos base entregados por el profesor fueron entrenados en COCO (80 clases), donde la clase \texttt{0} corresponde a \texttt{person}, pero no existen clases propias de VisDrone como \texttt{van} o \texttt{awning-tricycle}. Usar \texttt{person} nos permite evaluar los modelos base directamente sobre VisDrone sin tener que reentrenarlos.
+\end{enumerate}
+De todos modos, el código de preparación de datos (\texttt{src/config.py}) quedó parametrizado mediante perfiles de mapeo de clases, por lo que escalar después a un subconjunto de vehículos o a las 10 clases completas no requiere reescribir el pipeline.
+
+\subsection{Restricciones operativas y expectativas}
+En aplicaciones con drones o equipos portátiles no solo importa detectar bien, sino hacerlo rápido y con poca memoria. Todo el trabajo se ejecutó en una laptop con \textbf{NVIDIA GeForce RTX 3050 (4 GB de VRAM)}, lo que restringe el tamaño de los modelos a la escala ligera \textbf{\texttt{n} (nano)}, una resolución de entrada de \textbf{640$\times$640 px} y un \textit{batch size} moderado. Como expectativa, esperamos que los tres modelos superen sin problema los 30 FPS (tiempo real), que las métricas mejoren de forma consistente al pasar de 100 a 200 y 300 imágenes, y que el ajuste \textit{few-shot} ayude a recuperar más personas aéreas (mayor \textit{recall}) frente a los modelos base entrenados solo en COCO.
+
+% ========================== 3. MODELOS DE CNN ==========================
+\section{Modelos de CNN usados --- Few-Shot Learning con Reweighting}
+\secrule
+
+\subsection{Enfoque Few-Shot Learning con Reweighting}
+Cuando un detector de objetos tiene millones de parámetros y se entrena con pocas imágenes (100--300), suele sobreajustarse rápido o perder las características visuales generales que ya sabía extraer. El enfoque de \textit{Few-Shot Learning} busca adaptar un modelo preentrenado a una tarea o dominio nuevo usando pocos ejemplos.
+
+El mecanismo de \textit{reweighting} (inspirado en arquitecturas como \textit{Meta-YOLO / Feature Reweighting}) consiste en darle mayor peso a las características más útiles para la tarea objetivo durante la adaptación. En el esquema de archivos YAML usado en el curso, esto se implementa congelando el extractor base ya entrenado en COCO y añadiendo una \textbf{rama convolucional paralela entrenable} que parte desde la imagen original y se concatena con las salidas multiescala del \textit{neck} antes de pasar a una nueva cabeza \texttt{Detect}. De esta manera, las características generales del modelo base se conservan intactas mientras la rama nueva aprende a reponderar y combinar la información visual propia de nuestras imágenes aéreas.
+
+\subsection{Las tres versiones de YOLO seleccionadas}
+Elegimos tres generaciones distintas dentro de Ultralytics (todas en escala \textbf{\texttt{n}} y modificadas con \textit{reweighting}, ninguna versión estándar):
+\begin{itemize}
+  \item \textbf{YOLOv5 (\texttt{yolov5ExtendedFewShot.yaml}):} generación más madura. Su \textit{backbone} arranca con una convolución $6\times6$ (\textit{stride} 2), usa bloques \texttt{C3} y \texttt{SPPF}, y su \textit{neck} incluye dos convoluciones $1\times1$ antes de cada \texttt{Upsample}.
+  \item \textbf{YOLOv8 (\texttt{yolov8ExtendedFewShot.yaml}):} generación intermedia. Sustituye la primera capa por convolución $3\times3$, cambia los bloques \texttt{C3} por \texttt{C2f} (mayor flujo de gradientes) y simplifica el \textit{neck} eliminando las dos convoluciones $1\times1$ previas al \texttt{Upsample}.
+  \item \textbf{YOLO11 (\texttt{yolo11ExtendedFewShot.yaml}):} generación más reciente (ejemplo base proporcionado en el curso). Reemplaza \texttt{C2f} por bloques \texttt{C3k2}, añade un bloque de atención espacial \texttt{C2PSA} al final del \textit{backbone} y utiliza convoluciones separables en profundidad (\texttt{DWConv}) en la cabeza \texttt{Detect}, reduciendo parámetros.
+\end{itemize}
+
+\subsection{Diferencias entre el YAML base y el YAML few-shot}
+En el curso se nos proporcionaron los dos YAML de ejemplo para YOLO11: el archivo base (\texttt{yolo11Extended.yaml}) y el archivo \textit{few-shot} (\texttt{yolo11ExtendedFewShot.yaml}). Además, en la carpeta compartida de Drive se incluyeron los modelos base ya entrenados en COCO (100 épocas, \texttt{imgsz=640}, \texttt{batch=16}, escala \texttt{n}) para las tres arquitecturas (\texttt{best.pt} y sus respectivos YAML base \texttt{*Extended.yaml}). Ningún modelo base fue reentrenado.
+
+La diferencia exacta entre el YAML base y el YAML \textit{few-shot} (tomando YOLO11 como referencia) es la siguiente:
+\begin{enumerate}
+  \item \textbf{Capa \texttt{nn.Identity} en el índice \texttt{0} (presente en ambos):} se inserta \texttt{[-1, 1, nn.Identity, [None]]} al inicio del \textit{backbone}. Esta capa no tiene parámetros (devuelve la misma imagen RGB de entrada), pero permite referenciar la imagen original más adelante usando el índice \texttt{0}. Como consecuencia, todos los índices posteriores de la red se recorren en $+1$.
+  \item \textbf{Backbone y Neck idénticos y congelados:} las capas \texttt{0..23} de \texttt{yolo11ExtendedFewShot.yaml} son exactamente iguales a las de \texttt{yolo11Extended.yaml}. Esto permite cargar el 100\% de los pesos base del profesor (\texttt{pretrained=best.pt}) y congelar las capas iniciales con \texttt{freeze=23} (congela \texttt{0..22}).
+  \item \textbf{Desactivación del \texttt{Detect} original:} se comenta la línea \texttt{[[17, 20, 23], 1, Detect, [nc]]} que usaba directamente las escalas P3/8, P4/16 y P5/32.
+  \item \textbf{Inserción de la rama paralela de \textit{reweighting} (capas \texttt{24..32}):} se añaden convoluciones que toman la imagen desde la capa \texttt{0}, reducen su tamaño espacial progresivamente y se concatenan (\texttt{Concat}) con las tres salidas congeladas del \textit{neck} (\texttt{17}, \texttt{20} y \texttt{23}), alimentando una nueva cabeza \texttt{Detect} en \texttt{[28, 30, 32]}:
+\end{enumerate}
+
+\noindent\fcolorbox{rulegray}{codebg}{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\footnotesize\ttfamily
+\# --- Final de yolo11Extended.yaml (modelo base) ---\\
+- [[17, 20, 23], 1, Detect, [nc]] \quad \# Detect original (strides [8, 16, 32])\\[4pt]
+\# --- Reemplazo en yolo11ExtendedFewShot.yaml (capas 24 a 33) ---\\
+- [0, 1, Conv, [64, 3, 2]] \quad\quad\quad\quad \# 24: desde imagen original (P1/2)\\
+- [-1, 1, Conv, [128, 3, 2]] \quad\quad\quad \# 25: P2/4\\
+- [-1, 1, Conv, [256, 3, 2]] \quad\quad\quad \# 26: P3/8\\
+- [[-1, 17], 1, Concat, [1]] \quad\quad\quad \# 27: concat con P3 del neck base\\
+- [-1, 1, Conv, [512, 3, 2]] \quad\quad\quad \# 28: P4/16 (alimenta a Detect)\\
+- [[-1, 20], 1, Concat, [1]] \quad\quad\quad \# 29: concat con P4 del neck base\\
+- [-1, 1, Conv, [1024, 3, 2]] \quad\quad\;\; \# 30: P5/32 (alimenta a Detect)\\
+- [[-1, 23], 1, Concat, [1]] \quad\quad\quad \# 31: concat con P5 del neck base\\
+- [-1, 1, Conv, [1024, 3, 1]] \quad\quad\;\; \# 32: P5/32 (alimenta a Detect)\\
+- [[28, 30, 32], 1, Detect, [nc]] \quad \# 33: nuevo Detect (strides [16, 32, 32])
+\end{minipage}%
+}
+
+\vspace{4pt}
+\callout{Detalle arquitectónico observado en los \textit{strides}:}{%
+En los tres modelos base, \texttt{Detect} recibe mapas con \textit{strides} \texttt{[8, 16, 32]} (para $640\times640$, grillas de $80\times80$, $40\times40$ y $20\times20$). En el esquema \texttt{ExtendedFewShot}, la primera salida hacia \texttt{Detect} (capa \texttt{28} en YOLO11) se toma \textit{después} de una convolución con \texttt{stride=2}, por lo que los \textit{strides} finales pasan a ser \textbf{\texttt{[16, 32, 32]}} ($40\times40$, $20\times20$ y $20\times20$). Respetamos exactamente esta estructura del profesor en las tres versiones y retomamos su efecto sobre personas diminutas en el análisis de resultados.}
+
+\subsection{Adaptación del reweighting a YOLOv8 y YOLOv5}
+Como en la carpeta de Drive solo venían los modelos base \texttt{yolov8Extended.yaml} y \texttt{yolov5Extended.yaml} (sin sus versiones \textit{few-shot}), construimos \textbf{\texttt{yolov8ExtendedFewShot.yaml}} y \textbf{\texttt{yolov5ExtendedFewShot.yaml}} aplicando el mismo bloque paralelo de 9 capas convolucionales/concatenación + \texttt{Detect}, ajustando únicamente los índices de cada arquitectura:
+\begin{itemize}
+  \item \textbf{En YOLOv8:} al no tener el bloque \texttt{C2PSA} en el \textit{backbone}, tiene \textbf{1 capa menos} que YOLO11 (24 módulos en base). Sus salidas P3, P4 y P5 del \textit{neck} están en \texttt{[16, 19, 22]}, así que la rama nueva empieza en el índice \texttt{23}, concatena con \texttt{16}, \texttt{19} y \texttt{22}, conecta \texttt{Detect} en \texttt{[27, 29, 31]} y usa \textbf{\texttt{freeze=22}}.
+  \item \textbf{En YOLOv5:} por las dos convoluciones $1\times1$ adicionales en su \textit{neck}, tiene \textbf{1 capa más} que YOLO11 (26 módulos en base). Sus salidas P3, P4 y P5 están en \texttt{[18, 21, 24]}, por lo que la rama nueva empieza en el índice \texttt{25}, concatena con \texttt{18}, \texttt{21} y \texttt{24}, conecta \texttt{Detect} en \texttt{[29, 31, 33]} y usa \textbf{\texttt{freeze=24}}.
+\end{itemize}
+
+Antes de entrenar, validamos en PyTorch el \textit{forward pass} con un tensor $(1, 3, 640, 640)$ y comprobamos que se transfirió el \textbf{100\% de los tensores del \textit{backbone} y \textit{neck}} desde los archivos \texttt{best.pt} del profesor (sin contar la cabeza \texttt{Detect}, que se reemplaza para $nc = 1$). La Tabla~\ref{tab:arqs} y la Figura~\ref{fig:params} resumen los tres modelos.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparación de las arquitecturas base y \textit{few-shot} con \textit{reweighting} ($nc=1$).}
+  \label{tab:arqs}
+  \vspace{4pt}
+  \footnotesize
+  \begin{tabular}{lccccccc}
+    \toprulethick
+    \rowcolor{navy}
+    \color{white}\textbf{Modelo} &
+    \color{white}\textbf{Capas Base$\to$FS} &
+    \color{white}\textbf{Freeze} &
+    \color{white}\textbf{Concat Neck} &
+    \color{white}\textbf{Detect FS} &
+    \color{white}\textbf{Tensores carg.} &
+    \color{white}\textbf{Params tot.} &
+    \color{white}\textbf{Entrenables} \\
+    \hline
+    \textbf{YOLO11} & $25 \to 34$ & 23 & \texttt{[17, 20, 23]} & \texttt{[28, 30, 32]} & 378 / 378 & 4,737,827 & 2,957,539 (62.4\%) \\
+    \rowcolor{rowalt}
+    \textbf{YOLOv8} & $24 \to 33$ & 22 & \texttt{[16, 19, 22]} & \texttt{[27, 29, 31]} & 270 / 270 & 5,875,507 & 4,109,027 (69.9\%) \\
+    \textbf{YOLOv5} & $26 \to 35$ & 24 & \texttt{[18, 21, 24]} & \texttt{[29, 31, 33]} & 342 / 342 & 5,373,123 & 3,912,419 (72.8\%) \\
+    \toprulethick
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\linewidth]{../results/figures/fig04_parametros_arquitecturas.png}
+  \caption{Distribución de parámetros congelados (inicializados desde el modelo base en COCO) frente a parámetros entrenables (última capa del \textit{neck}, rama de \textit{reweighting} y cabeza \texttt{Detect}).}
+  \label{fig:params}
+\end{figure}
+
+Se observa que, aunque la rama convolucional añadida aporta exactamente los mismos parámetros en los tres modelos, \textbf{YOLO11} termina siendo el más compacto (4.74M) porque su cabeza \texttt{Detect} tiene 636,755 parámetros frente a 1,674,067 en YOLOv8 y YOLOv5.
+
+\subsection{Configuración de entrenamiento y dificultades encontradas}
+Para que la comparación entre los 9 entrenamientos fuera justa, fijamos exactamente los mismos hiperparámetros en todos los casos: \textbf{100 épocas}, \texttt{imgsz=640}, \textbf{\texttt{batch=8}}, \texttt{patience=100}, \texttt{seed=42}, \texttt{deterministic=True}, precisión mixta AMP (FP16), optimizador automático (\texttt{AdamW}, $lr_0=0.002$) y aumentos de datos (\texttt{degrees=15.0}, variaciones HSV, \texttt{scale=0.5}, \texttt{fliplr=0.5} y \texttt{mosaic=1.0} desactivado en las últimas 10 épocas). Cada modelo se ejecutó desde un script dedicado (\texttt{scripts/02\_train\_fewshot.py}) liberando la caché de CUDA entre corridas.
+
+Durante la puesta en marcha encontramos tres dificultades concretas:
+\begin{itemize}
+  \item \textbf{Rutas relativas en listas \texttt{.txt} de Ultralytics:} al crear inicialmente los splits dentro de una subcarpeta sin prefijo \texttt{./}, Ultralytics buscaba las imágenes desde el directorio actual en vez de la raíz del dataset. Se corrigió colocando \texttt{train\_\{100,200,300\}.txt} y \texttt{val.txt} en la raíz del perfil con el prefijo \texttt{./images/...} y validándolos con \texttt{YOLODataset}.
+  \item \textbf{Pocos pasos de optimizador con \texttt{batch=16}:} en una prueba piloto de 25 épocas sobre 100 imágenes con \texttt{batch=16}, el modelo solo realizaba 7 actualizaciones de pesos por época (175 en total), lo cual era poco para arrancar la rama nueva de \textit{reweighting} desde cero (\texttt{AP@50} apenas llegaba a 0.039 mientras \texttt{val/cls\_loss} seguía bajando rápido de 136.3 a 2.80). Al fijar \textbf{\texttt{batch=8}} (consumiendo $\sim$0.7 GB de VRAM de los 4 GB disponibles) duplicamos las actualizaciones a 13 pasos por época y extendimos a 100 épocas con \texttt{patience=100}, logrando convergencia limpia.
+  \item \textbf{Verificación de carga \texttt{pretrained} en Ultralytics 8.4:} revisamos \texttt{BaseTrainer.setup\_model} para asegurarnos de que pasar \texttt{model=<fewshot.yaml>} junto con \texttt{pretrained=<base\_best.pt>} sobreescribiera \texttt{nc=1} y transfiriera todas las capas antes de aplicar \texttt{freeze}.
+\end{itemize}
+
+% ========================== 4. MÉTRICAS USADAS ==========================
+\section{Métricas usadas}
+\secrule
+
+Para evaluar tanto la calidad de detección como la viabilidad en tiempo real, usamos las métricas estándar de detección de objetos:
+
+\begin{itemize}
+  \item \textbf{IoU (\textit{Intersection over Union}):} mide qué tanto se traslapa la caja predicha $B_p$ con la caja real $B_{gt}$. Una detección se cuenta como verdadero positivo (VP) si supera un umbral (normalmente $\text{IoU} \ge 0.50$).
+  \[
+    \text{IoU}(B_p, B_{gt}) = \frac{\text{Área}(B_p \cap B_{gt})}{\text{Área}(B_p \cup B_{gt})}
+  \]
+  \item \textbf{Precisión (\textit{Precision}):} fracción de detecciones reportadas que realmente corresponden a personas. Ayuda a controlar falsas alarmas (por ejemplo, confundir sombras, postes o motocicletas con peatones).
+  \[
+    \text{Precisión} = \frac{\text{VP}}{\text{VP} + \text{FP}}
+  \]
+  \item \textbf{Recall (exhaustividad):} fracción de personas reales presentes en la escena que el modelo logró encontrar. Es crítica en búsqueda y rescate o vigilancia, donde omitir personas (falsos negativos, FN) es costoso.
+  \[
+    \text{Recall} = \frac{\text{VP}}{\text{VP} + \text{FN}}
+  \]
+  \item \textbf{F1-Score:} media armónica entre precisión y \textit{recall}; resume ambos en un solo número y penaliza si uno de los dos cae demasiado.
+  \[
+    F_1 = \frac{2 \cdot \text{Precisión} \cdot \text{Recall}}{\text{Precisión} + \text{Recall}}
+  \]
+  \item \textbf{AP@50 y mAP@50-95:} el \textit{Average Precision} (AP) es el área bajo la curva Precisión--Recall. \textbf{AP@50} evalúa con umbral $\text{IoU}=0.50$ (al ser una sola clase, coincide con mAP@50). \textbf{mAP@50-95} promedia el AP desde $\text{IoU}=0.50$ hasta $0.95$ en pasos de $0.05$, por lo que exige cajas mucho más ajustadas.
+  \item \textbf{FPS (\textit{Frames Per Second}):} número de imágenes procesadas por segundo. Se midió con \textbf{\texttt{batch=1}} en la RTX 3050 tras 10 cuadros de calentamiento (\textit{warm-up}) y sincronización CUDA sobre 60 imágenes reales de \texttt{VisDrone-val}. Reportamos tanto \textbf{FPS de inferencia pura} (solo paso por la red) como \textbf{FPS \textit{end-to-end}} (preprocesamiento + inferencia + NMS).
+\end{itemize}
+
+% ========================== 5. BASE DE DATOS ==========================
+\section{Base de datos}
+\secrule
+
+\subsection{Descripción y fuente}
+Utilizamos \textbf{VisDrone2019-DET} (Universidad de Tianjin), un conjunto de imágenes reales tomadas con distintos drones en entornos urbanos y suburbanos, con cambios de altura, iluminación, ángulo de cámara y densidad de tráfico y peatones. Las resoluciones más comunes en entrenamiento son $1400\times1050$ (2,498 imgs), $1400\times788$ (1,299 imgs), $2000\times1500$ (772 imgs), $1360\times765$ (743 imgs) y $1916\times1078$ (537 imgs).
+
+\subsection{Limpieza y conversión a formato YOLO}
+Las anotaciones originales vienen en formato \texttt{(x, y, w, h, score, category, truncation, occlusion)}. Escribimos un módulo de preparación (\texttt{src/dataset\_utils.py}) que aplica los siguientes pasos sin duplicar las imágenes en disco (usando enlaces simbólicos hacia los archivos crudos):
+\begin{enumerate}
+  \item Verificación de integridad de cada imagen \texttt{.jpg} (0 archivos corruptos).
+  \item Descarte de regiones ignoradas marcadas con \texttt{score == 0}.
+  \item Mapeo de las categorías \texttt{1} (\texttt{pedestrian}) y \texttt{2} (\texttt{people}) a una sola clase \texttt{0: person}, descartando las demás categorías (\texttt{3..10} y \texttt{11}).
+  \item Recorte de coordenadas a los bordes $[0, W]\times[0, H]$ y eliminación de cajas degeneradas con ancho o alto menor a $2$ px.
+  \item Normalización al formato YOLO \texttt{(class, x\_center, y\_center, w, h)} en $[0, 1]$.
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Resumen de la limpieza y conversión de VisDrone2019-DET para el perfil \texttt{person\_only}.}
+  \label{tab:clean}
+  \vspace{4pt}
+  \small
+  \begin{tabular}{lrr}
+    \toprulethick
+    \rowcolor{navy}
+    \color{white}\textbf{Concepto} &
+    \color{white}\textbf{Train original} &
+    \color{white}\textbf{Val oficial (fijo)} \\
+    \hline
+    Imágenes revisadas (corruptas) & 6,471 (0) & 548 (0) \\
+    \rowcolor{rowalt}
+    Cajas crudas totales & 353,550 & 40,169 \\
+    Regiones ignoradas descartadas (\texttt{score=0}) & 10,345 & 1,410 \\
+    \rowcolor{rowalt}
+    Cajas de otras clases descartadas & 236,809 & 24,790 \\
+    Cajas degeneradas ($< 2$ px) eliminadas & 3 & 0 \\
+    \rowcolor{rowalt}
+    \textbf{Cajas válidas de \texttt{person}} & \textbf{106,393} & \textbf{13,969} \\
+    Imágenes con al menos 1 persona & 5,684 (87.8\%) & 531 (96.9\%) \\
+    \rowcolor{rowalt}
+    Imágenes sin personas (solo fondo) & 787 (12.2\%) & 17 (3.1\%) \\
+    \toprulethick
+  \end{tabular}
+\end{table}
+
+\subsection{Tamaño de objetos y dificultad aérea}
+La Figura~\ref{fig:eda} resume dos características que explican por qué este conjunto es mucho más exigente que COCO: la alta densidad por escena (hasta 888 personas en una sola foto, con mediana de 11 en \textit{train} y 20 en \textit{val}) y el tamaño diminuto de las cajas. En \textbf{86.0\%} de las imágenes con personas de \textit{train}, el lado equivalente mediano ($\sqrt{\text{área}}$) es menor a \textbf{32 px} (umbral de objeto pequeño en COCO), con una mediana global de apenas \textbf{16.9 px}. Al reescalar una foto de $1400\times1050$ a \texttt{imgsz=640}, una persona mediana queda cerca de $\sim$8 píxeles.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{../results/figures/fig01_eda_visdrone_distribucion.png}
+  \caption{Distribución de personas por imagen (izquierda) y tamaño mediano de caja en píxeles (derecha) sobre las imágenes con personas de VisDrone-train.}
+  \label{fig:eda}
+\end{figure}
+
+\subsection{Creación de los subconjuntos Few-Shot (100, 200 y 300 imágenes)}
+Para entrenar los modelos \textit{few-shot} partimos de las 5,684 imágenes de \textit{train} que contienen al menos una persona y aplicamos un \textbf{muestreo estratificado anidado} con semilla fija (\texttt{seed=42}):
+\begin{itemize}
+  \item Dividimos el conjunto candidato en 4 cuartiles de densidad: \texttt{q1\_baja} (1--5 personas), \texttt{q2\_media} (6--11), \texttt{q3\_alta} (12--23) y \texttt{q4\_muy\_alta} (24--888).
+  \item Seleccionamos por rondas el mismo número de imágenes de cada cuartil (25 en el split de 100, 50 en el de 200 y 75 en el de 300), garantizando \textbf{anidamiento estricto}: $D_{100} \subset D_{200} \subset D_{300}$. Así, al pasar de 100 a 200 o 300 imágenes, el cambio en las métricas refleja realmente agregar más datos y no suerte de un muestreo diferente.
+  \item Para evaluar, mantuvimos \textbf{fijo el conjunto oficial \texttt{VisDrone2019-DET-val} completo} (las 548 imágenes, incluyendo las 17 sin personas para penalizar correctamente falsos positivos).
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Estadísticas de los tres subconjuntos \textit{few-shot} de entrenamiento y el conjunto de validación fijo.}
+  \label{tab:splits}
+  \vspace{4pt}
+  \small
+  \begin{tabular}{lccccc}
+    \toprulethick
+    \rowcolor{navy}
+    \color{white}\textbf{Split} &
+    \color{white}\textbf{Imágenes} &
+    \color{white}\textbf{Instancias (\texttt{person})} &
+    \color{white}\textbf{Prom. / img} &
+    \color{white}\textbf{Mediana / img} &
+    \color{white}\textbf{Ocluidas (\%)} \\
+    \hline
+    Train Few-Shot (100) & 100 & 2,110 & 21.10 & 11.5 & 49.3\% \\
+    \rowcolor{rowalt}
+    Train Few-Shot (200) & 200 & 3,922 & 19.61 & 11.5 & 45.3\% \\
+    Train Few-Shot (300) & 300 & 5,596 & 18.65 & 11.5 & 45.8\% \\
+    \midrulethin
+    \rowcolor{boxbg}
+    \textbf{Val fijo (VisDrone-val)} & \textbf{548} & \textbf{13,969} & \textbf{25.49} & \textbf{20.0} & \textbf{54.6\%} \\
+    \toprulethick
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\linewidth]{../results/figures/fig02_splits_fewshot_balance.png}
+  \caption{Balance exacto por cuartiles de densidad aérea en los subconjuntos de 100, 200 y 300 imágenes.}
+  \label{fig:balance}
+\end{figure}
+
+Además, la Tabla~\ref{tab:splits} muestra que entre \textbf{45.3\% y 54.6\%} de las personas presentan algún grado de oclusión. La Figura~\ref{fig:samples} presenta seis ejemplos reales ya convertidos y verificados visualmente, desde una persona en carretera hasta 117 en un mercado.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\linewidth]{../results/figures/fig03_muestras_aereas_anotadas.png}
+  \caption{Muestras de \texttt{train\_100} con las etiquetas limpias de \texttt{person} superpuestas, abarcando desde baja hasta muy alta densidad.}
+  \label{fig:samples}
+\end{figure}
+
+\subsection{Preprocesamiento y aumento de datos}
+Durante el entrenamiento, las imágenes se normalizaron a $[0, 1]$ y se redimensionaron a $640\times640$ px manteniendo relación de aspecto (\textit{letterbox}). Para aprovechar mejor las 100--300 imágenes y reducir el sobreajuste aplicamos rotaciones moderadas ($\pm 15^\circ$), volteo horizontal ($p=0.5$), escalado aleatorio ($\pm 50\%$), variaciones de tono/saturación/brillo (HSV) para simular cambios de luz solar y sombras, y \textit{mosaic} (apagado en las últimas 10 épocas para afinar las cajas sobre escenas reales).
+
+% ========================== 6. RESULTADOS OBTENIDOS ==========================
+\section{Resultados obtenidos}
+\secrule
+
+\subsection{Matriz de los 9 entrenamientos}
+Se ejecutaron las 9 configuraciones (3 versiones $\times$ 3 tamaños), acumulando \textbf{68.59 minutos} de cómputo total en la RTX 3050:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Matriz de configuraciones experimentales ejecutadas (100 épocas cada una, \texttt{imgsz=640}, \texttt{batch=8}).}
+  \label{tab:matriz}
+  \vspace{4pt}
+  \small
+  \begin{tabular}{lccc}
+    \toprulethick
+    \rowcolor{navy}
+    \color{white}\textbf{Modelo (\textit{freeze})} &
+    \color{white}\textbf{100 imágenes} &
+    \color{white}\textbf{200 imágenes} &
+    \color{white}\textbf{300 imágenes} \\
+    \hline
+    \textbf{YOLO11} (\texttt{freeze=23}) & E1: \texttt{yolo11\_fs\_100} (5.89 min) & E2: \texttt{yolo11\_fs\_200} (7.65 min) & E3: \texttt{yolo11\_fs\_300} (9.12 min) \\
+    \rowcolor{rowalt}
+    \textbf{YOLOv8} (\texttt{freeze=22}) & E4: \texttt{yolov8\_fs\_100} (6.05 min) & E5: \texttt{yolov8\_fs\_200} (7.38 min) & E6: \texttt{yolov8\_fs\_300} (8.88 min) \\
+    \textbf{YOLOv5} (\texttt{freeze=24}) & E7: \texttt{yolov5\_fs\_100} (5.94 min) & E8: \texttt{yolov5\_fs\_200} (8.08 min) & E9: \texttt{yolov5\_fs\_300} (9.60 min) \\
+    \toprulethick
+  \end{tabular}
+\end{table}
+
+\subsection{Desempeño cuantitativo: modelos Few-Shot vs modelos Base}
+La Tabla~\ref{tab:res_fs} reporta las métricas del mejor checkpoint (\texttt{best.pt}) de cada uno de los 9 entrenamientos sobre las 548 imágenes de \texttt{VisDrone-val} (13,969 personas). La Tabla~\ref{tab:res_base} muestra la referencia de los 3 modelos base del profesor evaluados directamente sobre la misma validación (filtrando \texttt{classes=[0]}, es decir \texttt{person} en COCO, sin volver a entrenarlos).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Resultados de los 9 modelos \textit{Few-Shot} con \textit{reweighting} evaluados sobre \texttt{VisDrone-val}. En negrita el mejor valor global.}
+  \label{tab:res_fs}
+  \vspace{4pt}
+  \footnotesize
+  \begin{tabular}{lccccccccc}
+    \toprulethick
+    \rowcolor{navy}
+    \color{white}\textbf{Modelo} &
+    \color{white}\textbf{Imgs} &
+    \color{white}\textbf{Prec. (\%)} &
+    \color{white}\textbf{Recall (\%)} &
+    \color{white}\textbf{F1 (\%)} &
+    \color{white}\textbf{AP@50} &
+    \color{white}\textbf{mAP@50-95} &
+    \color{white}\textbf{Infer (ms)} &
+    \color{white}\textbf{FPS (infer)} &
+    \color{white}\textbf{FPS (e2e)} \\
+    \hline
+    YOLO11 & 100 & 27.27 & 16.19 & 20.32 & 0.0953 & 0.0240 & 6.52 & 153.4 & 111.4 \\
+    YOLO11 & 200 & 31.14 & 18.34 & 23.08 & 0.1249 & 0.0317 & 5.97 & 167.5 & 120.3 \\
+    YOLO11 & 300 & 31.58 & 19.24 & 23.91 & 0.1359 & 0.0352 & 6.13 & 163.1 & 117.0 \\
+    \midrulethin
+    \rowcolor{rowalt}
+    YOLOv8 & 100 & 28.03 & 16.41 & 20.70 & 0.0989 & 0.0248 & 4.70 & 212.9 & 143.6 \\
+    \rowcolor{rowalt}
+    YOLOv8 & 200 & 30.33 & 19.06 & 23.41 & 0.1265 & 0.0342 & \textbf{4.55} & \textbf{219.9} & \textbf{147.0} \\
+    \rowcolor{boxbg}
+    \textbf{YOLOv8} & \textbf{300} & \textbf{32.51} & \textbf{19.59} & \textbf{24.45} & \textbf{0.1369} & \textbf{0.0353} & 4.64 & 215.5 & 143.4 \\
+    \midrulethin
+    YOLOv5 & 100 & 25.13 & 14.65 & 18.51 & 0.0806 & 0.0184 & 4.88 & 204.9 & 140.1 \\
+    YOLOv5 & 200 & 30.13 & 18.49 & 22.92 & 0.1226 & 0.0310 & 5.06 & 197.7 & 135.1 \\
+    YOLOv5 & 300 & 31.80 & 18.58 & 23.46 & 0.1297 & 0.0335 & 5.02 & 199.4 & 135.9 \\
+    \toprulethick
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Referencia de los 3 modelos base ya entrenados en COCO (sin \textit{few-shot}, sin reentrenar, clase \texttt{person}).}
+  \label{tab:res_base}
+  \vspace{4pt}
+  \footnotesize
+  \begin{tabular}{lcccccccc}
+    \toprulethick
+    \rowcolor{navy}
+    \color{white}\textbf{Modelo Base} &
+    \color{white}\textbf{Prec. (\%)} &
+    \color{white}\textbf{Recall (\%)} &
+    \color{white}\textbf{F1 (\%)} &
+    \color{white}\textbf{AP@50} &
+    \color{white}\textbf{mAP@50-95} &
+    \color{white}\textbf{Infer (ms)} &
+    \color{white}\textbf{FPS (infer)} &
+    \color{white}\textbf{FPS (e2e)} \\
+    \hline
+    YOLO11 Base & 40.88 & 17.42 & 24.43 & 0.1484 & 0.0524 & 5.91 & 169.3 & 119.7 \\
+    \rowcolor{rowalt}
+    YOLOv8 Base & 41.81 & 18.08 & 25.25 & 0.1571 & 0.0564 & 4.40 & 227.4 & 146.1 \\
+    YOLOv5 Base & 40.75 & 16.21 & 23.20 & 0.1395 & 0.0504 & 4.69 & 213.4 & 141.7 \\
+    \toprulethick
+  \end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Visualización de resultados y curvas de aprendizaje}
+Las Figuras~\ref{fig:scaling}, \ref{fig:fps} y \ref{fig:curves} resumen el efecto de aumentar los datos de entrenamiento, la relación exactitud--velocidad y la evolución durante las 100 épocas.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{../results/figures/fig05_evolucion_metricas_fewshot.png}
+  \caption{Evolución de Precisión, Recall y AP@50 al incrementar el conjunto de entrenamiento (100 $\to$ 200 $\to$ 300 imágenes). Las líneas punteadas muestran la referencia de cada modelo base preentrenado en COCO.}
+  \label{fig:scaling}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.58\linewidth]{../results/figures/fig06_precision_vs_fps.png}
+  \caption{Relación entre exactitud (AP@50) y velocidad real \textit{end-to-end} en la RTX 3050 (\texttt{batch=1}) para los modelos \textit{few-shot} (300 imágenes) y sus versiones base.}
+  \label{fig:fps}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.86\linewidth]{../results/figures/fig07_curvas_entrenamiento.png}
+  \caption{Curvas de AP@50 (izquierda) y pérdida total \texttt{box + cls} en validación (derecha) durante las 100 épocas con 300 imágenes.}
+  \label{fig:curves}
+\end{figure}
+
+\clearpage
+\subsection{Comparación cualitativa en imágenes reales}
+En la Figura~\ref{fig:qual} se comparan las predicciones (\texttt{conf $\ge$ 0.25}) de los tres modelos entrenados con 300 imágenes frente al \textit{Ground Truth} en tres alturas y densidades distintas de \texttt{VisDrone-val}. En la escena más cercana (fila inferior, 45 personas), los tres detectores encuentran entre 26 y 30 personas correctamente localizadas. En cambio, en la escena más alta y lejana (fila superior, 14 personas muy pequeñas y varias junto a árboles), solo logran detectar 2 o 3.
+
+\begin{figure}[!htbp]
+  \centering
+  \vspace{-4pt}
+  \includegraphics[width=0.61\linewidth]{../results/figures/fig08_detecciones_cualitativas.png}
+  \vspace{-4pt}
+  \caption{Detecciones en \texttt{VisDrone-val} (\texttt{conf $\ge$ 0.25}): Ground Truth en verde vs YOLOv5, YOLOv8 y YOLO11 \textit{Few-Shot} (300 imágenes) en naranja.}
+  \label{fig:qual}
+  \vspace{-4pt}
+\end{figure}
+
+\subsection{Comparación y discusión de los resultados}
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+  \item \textbf{Efecto del tamaño de datos (100 $\to$ 200 $\to$ 300):} las tres versiones mejoraron en todas las métricas cada vez que se agregaron 100 imágenes. El salto más grande ocurrió entre 100 y 200 imágenes: en AP@50, YOLOv5 subió +0.042 (+52.1\%), YOLO11 +0.030 (+31.1\%) y YOLOv8 +0.028 (+27.9\%). Entre 200 y 300 las ganancias continuaron, pero con incrementos menores (+0.007 a +0.011), lo cual refleja el comportamiento típico de rendimientos decrecientes al ir sumando muestras.
+  \item \textbf{Few-Shot frente a los modelos Base (COCO):} un resultado interesante de la Figura~\ref{fig:scaling} es que \textbf{desde las 200 imágenes los tres modelos \textit{few-shot} superan el \textit{recall} de sus respectivos modelos base} entrenados en $\sim$118,000 imágenes de COCO. Con 300 imágenes la ganancia en \textit{recall} es de +1.51 pp en YOLOv8 (19.59\% vs 18.08\%), +1.82 pp en YOLO11 (19.24\% vs 17.42\%) y +2.37 pp en YOLOv5 (18.58\% vs 16.21\%). En \textit{F1}, YOLOv5-FS (23.46\%) incluso queda ligeramente arriba de YOLOv5 Base (23.20\%).
+  \item \textbf{Por qué la precisión y el AP@50 son menores que en el Base (y mucho menores que en COCO frontal):} los valores absolutos en VisDrone son bajos incluso para los modelos base (AP@50 de 0.140 a 0.157) porque 86\% de las imágenes tienen personas medianas menores a 32 px y más de la mitad están ocluidas. Además, los modelos \textit{few-shot} parten de solo 300 fotos (0.25\% del tamaño de COCO) y su cabeza \texttt{Detect} opera en \textit{strides} \texttt{[16, 32, 32]} sin la grilla fina \texttt{P3/8} ($80\times80$) que sí conservan los modelos base; eso explica por qué la diferencia es mayor en \texttt{mAP@50-95} ($\sim$0.035 vs $\sim$0.054), donde la localización exacta de cajas pequeñas pesa más.
+  \item \textbf{Velocidad y costo computacional:} añadir la rama de \textit{reweighting} casi no penalizó la velocidad (caída de apenas 2 a 6 FPS \textit{end-to-end} respecto al modelo base). \textbf{YOLOv8} fue el más rápido (143.4--147.0 FPS \textit{e2e}, 213--220 FPS de inferencia), seguido de \textbf{YOLOv5} (135.1--140.1 FPS) y \textbf{YOLO11} (111.4--120.3 FPS). Aunque YOLO11 tiene menos parámetros (4.74M vs 5.88M), sus capas adicionales y el bloque de atención \texttt{C2PSA} agregan un poco más de latencia en inferencia con \texttt{batch=1}. De cualquier forma, los tres corren muy por arriba de los 30 FPS necesarios para video en tiempo real.
+  \item \textbf{Estabilidad del entrenamiento:} en la Figura~\ref{fig:curves} la pérdida de validación cae rápido durante las primeras 15--20 épocas y después se mantiene plana cerca de 5.2 sin volver a subir, lo que indica que congelar el \textit{backbone} y el \textit{neck} evitó un sobreajuste severo pese a entrenar con solo 300 imágenes. Los mejores checkpoints aparecieron entre las épocas 74 y 97.
+\end{itemize}
+
+% ========================== 7. ANÁLISIS Y CONCLUSIONES ==========================
+\section{Análisis final y conclusiones}
+\enlargethispage{0.75cm}
+\secrule
+
+\subsection{Modelo recomendado}
+Considerando juntas las métricas de detección, el tiempo de entrenamiento ($\sim$9 min por corrida de 300 imgs) y la velocidad en la RTX 3050:
+
+\callout{Recomendación principal: YOLOv8-FewShot (300 imágenes)}{%
+Obtuvo los mejores números en \textbf{todas} las métricas de detección (Precisión 32.51\%, Recall 19.59\%, F1 24.45\%, AP@50 0.1369 y mAP@50-95 0.0353) y al mismo tiempo fue el \textbf{más rápido} en inferencia (143.4 FPS \textit{end-to-end}, 4.64 ms por cuadro). Además fue el que mejor respondió en el caso más escaso de 100 imágenes (AP@50 = 0.0989). Su mayor cantidad de parámetros entrenables (4.11M) junto con bloques \texttt{C2f} eficientes le dio el mejor equilibrio práctico para este problema.}
+
+\callout{Alternativa compacta: YOLO11-FewShot (300 imágenes)}{%
+Si la prioridad fuera reducir tamaño del modelo en memoria o almacenamiento (por ejemplo, en un dispositivo embebido más limitado), YOLO11 es la segunda mejor opción: quedó prácticamente empatado con YOLOv8 en AP@50 (0.1359 vs 0.1369) y mAP@50-95 (0.0352 vs 0.0353) usando \textbf{19.4\% menos parámetros totales} (4.74M frente a 5.88M), manteniendo 117 FPS.}
+
+Por su parte, \textbf{YOLOv5-FewShot} fue el que más resintió el escenario de 100 imágenes (AP@50 = 0.0806), pero al subir a 200 y 300 recuperó gran parte de la distancia (0.1297) y se mantuvo como el segundo más veloz (135.9 FPS).
+
+\subsection{Limitaciones y trabajo futuro}
+\begin{itemize}
+  \setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+  \item \textbf{Resolución de entrada (\texttt{640$\times$640}):} reducir fotos aéreas de hasta $2000\times1500$ a 640 px hace que muchas personas queden de menos de 10 píxeles. Como mejora inmediata se puede probar entrenamiento/inferencia a mayor resolución (\texttt{imgsz=960} o \texttt{1280}) o usar inferencia por recortes (\textit{tiling} / SAHI) para escenas tomadas a gran altura.
+  \item \textbf{Pérdida del mapa fino \texttt{P3/8}:} mantener la arquitectura del curso dejó los \textit{strides} de la cabeza \textit{few-shot} en \texttt{[16, 32, 32]}. Como trabajo futuro convendría comparar una variante que conserve la salida \texttt{stride=8} (o incluso agregue \texttt{P2/4}) para evaluar cuánto mejora el \textit{recall} y la localización en personas lejanas.
+  \item \textbf{Extensión a múltiples clases:} aunque aquí acotamos el experimento a \texttt{person}, la configuración del proyecto ya permite activar perfiles multiclase (por ejemplo \texttt{person + car}, ambos presentes en COCO, o las 10 clases completas de VisDrone) para comparar cómo responde el \textit{reweighting} entre objetos pequeños (peatones) y medianos (vehículos).
+  \item \textbf{Despliegue real en hardware de dron:} los FPS se midieron en una RTX 3050 de laptop; para un dron real habría que exportar los pesos a ONNX o TensorRT (FP16/INT8) y medir el rendimiento en una placa embebida tipo Jetson Nano/Orin.
+\end{itemize}
+
+\subsection{Reflexión final}
+El experimento demuestra que adaptar detectores YOLO con una rama de \textit{reweighting} y capas base congeladas es viable incluso con 100 a 300 imágenes y una GPU modesta de 4 GB de VRAM. En un conjunto tan difícil como VisDrone2019-DET, 300 imágenes aéreas no alcanzan para igualar la precisión de un modelo entrenado en más de cien mil fotos de COCO, pero sí bastan para acercarse en AP@50, igualar prácticamente el F1-score y \textbf{superar el \textit{recall}} en las tres arquitecturas evaluadas, sin sacrificar la operación en tiempo real.
+
+% ========================== REFERENCIAS ==========================
+\vspace{2pt}
+{\footnotesize
+\renewcommand{\section}[2]{\vspace{10pt}{\large\sffamily\bfseries\color{navy}#2}\vspace{2pt}{\color{rulegray}\hrule height 0.7pt}\vspace{4pt}}
+\begin{thebibliography}{9}
+  \setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+  \bibitem{visdrone}
+  P. Zhu, L. Wen, D. Du, X. Bian, H. Fan, Q. Hu, and H. Ling,
+  ``Detection and Tracking Meet Drones Challenge,''
+  \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 44, no. 11, pp. 7380--7399, 2021.
+
+  \bibitem{yolo}
+  J. Redmon, S. Divvala, R. Girshick, and A. Farhadi,
+  ``You Only Look Once: Unified, Real-Time Object Detection,''
+  in \textit{Proc. IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)}, pp. 779--788, 2016.
+
+  \bibitem{reweighting}
+  B. Kang, Z. Liu, X. Wang, F. Yu, J. Feng, and T. Darrell,
+  ``Few-Shot Object Detection via Feature Reweighting,''
+  in \textit{Proc. IEEE/CVF International Conference on Computer Vision (ICCV)}, pp. 8420--8429, 2019.
+
+  \bibitem{ultralytics}
+  G. Jocher, J. Qiu, and A. Chaurasia,
+  ``Ultralytics YOLO (v5, v8, 11) Documentation,''
+  Ultralytics, 2023--2026. Disponible en: {\color{tealaccent}\texttt{https://docs.ultralytics.com/}}.
+\end{thebibliography}
+}
+
+\end{document}
