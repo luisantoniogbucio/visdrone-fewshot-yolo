@@ -1,5 +1,0 @@
-path: /home/jose/Programming/Vision/Drone_CV/data/datasets/person_only
-train: train_200.txt
-val: val.txt
-names:
-  0: person

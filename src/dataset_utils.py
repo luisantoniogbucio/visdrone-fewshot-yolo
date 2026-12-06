@@ -15,25 +15,50 @@ from src.config import (
     ACTIVE_CLASS_PROFILE,
     CLASS_PROFILES,
     DATA_DIR,
-    DATASETS_CFG_DIR,
+    DATASETS_ROOT,
     FEWSHOT_SIZES,
     RANDOM_SEED,
+    get_data_yaml,
 )
 
 ULTRALYTICS_VISDRONE_URLS: Dict[str, str] = {
     "train": "https://github.com/ultralytics/assets/releases/download/v0.0.0/VisDrone2019-DET-train.zip",
     "val": "https://github.com/ultralytics/assets/releases/download/v0.0.0/VisDrone2019-DET-val.zip",
+    "test": "https://github.com/ultralytics/assets/releases/download/v0.0.0/VisDrone2019-DET-test-dev.zip",
 }
 
 RAW_VISDRONE_DIR = DATA_DIR / "VisDrone_raw"
 RAW_SPLIT_FOLDERS: Dict[str, str] = {
     "train": "VisDrone2019-DET-train",
     "val": "VisDrone2019-DET-val",
+    "test": "VisDrone2019-DET-test-dev",
 }
 
 
 def get_profile_dataset_dir(profile_name: str = ACTIVE_CLASS_PROFILE) -> Path:
-    return DATA_DIR / "datasets" / profile_name
+    return DATASETS_ROOT / profile_name
+
+
+def raw_split_available(split: str, raw_dir: Path = RAW_VISDRONE_DIR) -> bool:
+    source_dir = raw_dir / RAW_SPLIT_FOLDERS[split]
+    return (source_dir / "images").exists() and (source_dir / "annotations").exists()
+
+
+def _write_data_yaml(profile_name: str, size, train_txt: str, has_test: bool) -> Path:
+    """YAML de Ultralytics SIN clave `path`: la raíz del dataset es la carpeta del propio YAML."""
+    cfg = {"train": train_txt, "val": "val.txt"}
+    if has_test:
+        cfg["test"] = "test.txt"
+    cfg["names"] = CLASS_PROFILES[profile_name]["names"]
+    yaml_path = get_data_yaml(profile_name, size)
+    yaml_path.parent.mkdir(parents=True, exist_ok=True)
+    yaml_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return yaml_path
+
+
+def _write_image_list(txt_path: Path, rel_paths: Iterable[str]) -> None:
+    # Ultralytics resuelve las rutas que empiezan con "./" respecto a la carpeta del .txt
+    txt_path.write_text("".join(f"./{p}\n" for p in rel_paths), encoding="utf-8")
 
 
 def extract_visdrone_zip(zip_path: Path, dest_dir: Path = RAW_VISDRONE_DIR, remove_zip: bool = False) -> Path:
@@ -201,12 +226,14 @@ def convert_split_to_yolo(
 
 def _assign_stratification_bin(df: pd.DataFrame, target_names: Dict[int, str]) -> pd.Series:
     if len(target_names) == 1:
-        return pd.qcut(
-            df["n_boxes"],
-            q=4,
-            labels=["q1_baja", "q2_media", "q3_alta", "q4_muy_alta"],
-            duplicates="drop",
-        ).astype(str)
+        # labels=False + duplicates="drop": si hay cuantiles repetidos se forman menos de 4 bins
+        # sin lanzar "Bin labels must be one fewer than the number of bin edges".
+        bins = pd.qcut(df["n_boxes"], q=4, labels=False, duplicates="drop")
+        names = ["q1_baja", "q2_media", "q3_alta", "q4_muy_alta"]
+        n_bins = int(bins.max()) + 1
+        if n_bins < len(names):
+            names = [f"q{i + 1}" for i in range(n_bins)]
+        return bins.map(lambda b: names[int(b)]).astype(str)
 
     cls_cols = [f"cls_{cid}_{cname}" for cid, cname in target_names.items()]
     rarest_order = list(df[cls_cols].sum().sort_values(ascending=True).index)
@@ -224,6 +251,7 @@ def create_nested_fewshot_splits(
     train_df: pd.DataFrame,
     val_df: pd.DataFrame,
     sizes: Iterable[int] = FEWSHOT_SIZES,
+    test_df: pd.DataFrame | None = None,
     profile_name: str = ACTIVE_CLASS_PROFILE,
     seed: int = RANDOM_SEED,
     require_positive_in_train: bool = True,
@@ -233,7 +261,6 @@ def create_nested_fewshot_splits(
     target_names: Dict[int, str] = profile["names"]
     dataset_dir = get_profile_dataset_dir(profile_name)
     dataset_dir.mkdir(parents=True, exist_ok=True)
-    DATASETS_CFG_DIR.mkdir(parents=True, exist_ok=True)
 
     pool = train_df[train_df["n_boxes"] > 0].copy() if require_positive_in_train else train_df.copy()
     if len(pool) < sorted_sizes[-1]:
@@ -261,39 +288,21 @@ def create_nested_fewshot_splits(
         if not progressed:
             break
 
-    # Ultralytics requiere prefijo "./" en archivos .txt de listas de imágenes
-    val_txt = dataset_dir / "val.txt"
-    val_txt.write_text("\n".join(f"./{p}" for p in val_df["rel_image_path"].tolist()) + "\n", encoding="utf-8")
+    _write_image_list(dataset_dir / "val.txt", val_df["rel_image_path"])
+    has_test = test_df is not None
+    if has_test:
+        _write_image_list(dataset_dir / "test.txt", test_df["rel_image_path"])
 
     subsets: Dict[int, pd.DataFrame] = {}
     for n in sorted_sizes:
         sub_df = pool.loc[selected_indices[:n]].copy()
         subsets[n] = sub_df
 
-        train_txt = dataset_dir / f"train_{n}.txt"
-        train_txt.write_text("\n".join(f"./{p}" for p in sub_df["rel_image_path"].tolist()) + "\n", encoding="utf-8")
+        _write_image_list(dataset_dir / f"train_{n}.txt", sub_df["rel_image_path"])
+        _write_data_yaml(profile_name, n, f"train_{n}.txt", has_test)
 
-        yaml_cfg = {
-            "path": str(dataset_dir.resolve()),
-            "train": f"train_{n}.txt",
-            "val": "val.txt",
-            "names": target_names,
-        }
-        yaml_path = DATASETS_CFG_DIR / f"visdrone_{profile_name}_{n}.yaml"
-        yaml_path.write_text(yaml.safe_dump(yaml_cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
-
-    full_train_txt = dataset_dir / "train_full.txt"
-    full_train_txt.write_text("\n".join(f"./{p}" for p in pool["rel_image_path"].tolist()) + "\n", encoding="utf-8")
-    full_yaml_cfg = {
-        "path": str(dataset_dir.resolve()),
-        "train": "train_full.txt",
-        "val": "val.txt",
-        "names": target_names,
-    }
-    (DATASETS_CFG_DIR / f"visdrone_{profile_name}_full.yaml").write_text(
-        yaml.safe_dump(full_yaml_cfg, sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
-    )
+    _write_image_list(dataset_dir / "train_full.txt", pool["rel_image_path"])
+    _write_data_yaml(profile_name, "full", "train_full.txt", has_test)
 
     return subsets
 
@@ -305,8 +314,11 @@ def build_profile_dataset(
 ) -> Dict:
     train_df, train_clean = convert_split_to_yolo("train", profile_name=profile_name)
     val_df, val_clean = convert_split_to_yolo("val", profile_name=profile_name)
+    test_df, test_clean = None, None
+    if raw_split_available("test"):
+        test_df, test_clean = convert_split_to_yolo("test", profile_name=profile_name)
     subsets = create_nested_fewshot_splits(
-        train_df, val_df, sizes=sizes, profile_name=profile_name, seed=seed
+        train_df, val_df, sizes=sizes, test_df=test_df, profile_name=profile_name, seed=seed
     )
 
     summary = {
@@ -315,6 +327,7 @@ def build_profile_dataset(
         "seed": seed,
         "train_cleaning": train_clean,
         "val_cleaning": val_clean,
+        "test_cleaning": test_clean,
         "fewshot_subsets": {},
     }
     for n, sdf in subsets.items():

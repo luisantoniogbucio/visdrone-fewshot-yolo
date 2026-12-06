@@ -16,3 +16,4 @@ weights/*.pt
 
 .DS_Store
 *.swp
+dist/

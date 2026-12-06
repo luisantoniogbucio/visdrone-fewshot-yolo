@@ -13,10 +13,12 @@ from ultralytics import YOLO
 from src.config import (
     ACTIVE_CLASS_PROFILE,
     CLASS_PROFILES,
-    DATASETS_CFG_DIR,
     FEWSHOT_SIZES,
     MODEL_SPECS,
+    PROJECT_ROOT,
     RUNS_DIR,
+    get_data_yaml,
+    get_default_device,
 )
 from src.dataset_utils import get_profile_dataset_dir
 
@@ -25,25 +27,43 @@ def _cleanup_gpu() -> None:
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+    elif torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+def _synchronize(device: str) -> None:
+    """Espera a que termine el trabajo asíncrono del acelerador antes de tomar tiempos."""
+    if str(device) == "mps":
+        torch.mps.synchronize()
+    elif str(device) != "cpu" and torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+
+def _rel(path: Path) -> str:
+    """Ruta relativa a la raíz del proyecto (evita guardar rutas absolutas de una máquina en los CSV)."""
+    try:
+        return str(Path(path).resolve().relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(path)
 
 
 def measure_fps(
     weights_path: Path,
     image_paths: List[Path],
     imgsz: int = 640,
-    device: str = "0",
+    device: str | None = None,
     warmup: int = 10,
     n_frames: int = 60,
     classes: List[int] | None = None,
 ) -> Dict[str, float]:
+    device = device or get_default_device()
     model = YOLO(str(weights_path))
     imgs = [cv2.imread(str(p)) for p in image_paths[: max(warmup, n_frames)]]
     imgs = [im for im in imgs if im is not None]
 
     for i in range(min(warmup, len(imgs))):
         model.predict(imgs[i], imgsz=imgsz, device=device, classes=classes, verbose=False)
-    if torch.cuda.is_available():
-        torch.cuda.synchronize()
+    _synchronize(device)
 
     n_eval = min(n_frames, len(imgs))
     t0 = time.perf_counter()
@@ -51,8 +71,7 @@ def measure_fps(
     for i in range(n_eval):
         res = model.predict(imgs[i], imgsz=imgsz, device=device, classes=classes, verbose=False)
         infer_ms_list.append(res[0].speed["inference"])
-    if torch.cuda.is_available():
-        torch.cuda.synchronize()
+    _synchronize(device)
     total_s = time.perf_counter() - t0
 
     del model
@@ -74,16 +93,21 @@ def evaluate_weights(
     val_images: List[Path],
     imgsz: int = 640,
     batch: int = 16,
-    device: str = "0",
+    device: str | None = None,
     classes: List[int] | None = None,
+    split: str = "val",
+    max_det: int = 300,
 ) -> Dict[str, float]:
+    device = device or get_default_device()
     model = YOLO(str(weights_path))
     metrics = model.val(
         data=str(data_yaml),
+        split=split,
         imgsz=imgsz,
         batch=batch,
         device=device,
         classes=classes,
+        max_det=max_det,
         plots=False,
         verbose=False,
     )
@@ -121,12 +145,16 @@ def evaluate_all_models(
     profile_name: str = ACTIVE_CLASS_PROFILE,
     sizes: List[int] = FEWSHOT_SIZES,
     imgsz: int = 640,
-    device: str = "0",
+    device: str | None = None,
+    split: str = "val",
+    max_det: int = 300,
 ) -> tuple[List[Dict], List[Dict]]:
+    """Evalúa los 9 few-shot y los 3 base sobre `split` ("val" o "test" = VisDrone test-dev)."""
+    device = device or get_default_device()
     profile = CLASS_PROFILES[profile_name]
-    data_yaml = DATASETS_CFG_DIR / f"visdrone_{profile_name}_{max(sizes)}.yaml"
+    data_yaml = get_data_yaml(profile_name, max(sizes))
     dataset_dir = get_profile_dataset_dir(profile_name)
-    val_images = sorted((dataset_dir / "images" / "val").glob("*.jpg"))
+    val_images = sorted((dataset_dir / "images" / split).glob("*.jpg"))
     run_root = RUNS_DIR / f"fewshot_{profile_name}"
 
     fewshot_rows: List[Dict] = []
@@ -136,7 +164,9 @@ def evaluate_all_models(
             best_pt = run_root / run_name / "weights" / "best.pt"
             if not best_pt.exists():
                 raise FileNotFoundError(f"Falta checkpoint: {best_pt}")
-            res = evaluate_weights(best_pt, data_yaml, val_images, imgsz=imgsz, device=device)
+            res = evaluate_weights(
+                best_pt, data_yaml, val_images, imgsz=imgsz, device=device, split=split, max_det=max_det
+            )
             fewshot_rows.append({
                 "Modelo": spec["display_name"],
                 "key": key,
@@ -149,7 +179,7 @@ def evaluate_all_models(
                 "Infer (ms)": res["infer_ms"],
                 "FPS (infer)": res["fps_infer"],
                 "FPS (e2e)": res["fps_e2e"],
-                "weights": str(best_pt),
+                "weights": _rel(best_pt),
             })
 
     base_rows: List[Dict] = []
@@ -163,6 +193,8 @@ def evaluate_all_models(
                 imgsz=imgsz,
                 device=device,
                 classes=coco_classes,
+                split=split,
+                max_det=max_det,
             )
             base_rows.append({
                 "Modelo": spec["display_name"],
@@ -176,7 +208,7 @@ def evaluate_all_models(
                 "Infer (ms)": res["infer_ms"],
                 "FPS (infer)": res["fps_infer"],
                 "FPS (e2e)": res["fps_e2e"],
-                "weights": str(spec["base_weights"]),
+                "weights": _rel(spec["base_weights"]),
             })
 
     return fewshot_rows, base_rows
