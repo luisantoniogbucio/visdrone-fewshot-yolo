@@ -1,0 +1,5 @@
+Split,Imágenes,person,car,Total cajas,Prom. / img,Ocluidas (%)
+Train (100),100,1705,1587,3292,32.92,44.2
+Train (200),200,3847,3301,7148,35.74,46.4
+Train (300),300,5154,5155,10309,34.36,48.1
+Val fijo (VisDrone),548,13969,14064,28033,51.16,53.0

@@ -1,0 +1,10 @@
+Modelo,key,Imágenes,Precisión (%),Recall (%),F1 (%),AP@50,mAP@50-95,AP@50 (person),AP@50 (car),Infer (ms),FPS (infer),FPS (e2e),weights,Tiempo entren. (min)
+YOLO11,yolo11,100,41.36,25.37,31.45,0.2106,0.0773,0.0814,0.3398,4.41,226.8,165.1,runs/fewshot_person_car/yolo11_fs_100/weights/best.pt,6.5
+YOLO11,yolo11,200,43.83,27.32,33.66,0.2378,0.093,0.0967,0.3789,4.42,226.4,165.7,runs/fewshot_person_car/yolo11_fs_200/weights/best.pt,8.09
+YOLO11,yolo11,300,45.23,28.82,35.21,0.2528,0.1011,0.1036,0.4021,4.53,220.8,161.7,runs/fewshot_person_car/yolo11_fs_300/weights/best.pt,10.2
+YOLOv8,yolov8,100,42.22,26.13,32.28,0.2207,0.0842,0.1003,0.3411,3.62,276.2,189.9,runs/fewshot_person_car/yolov8_fs_100/weights/best.pt,6.53
+YOLOv8,yolov8,200,46.7,27.63,34.72,0.249,0.0986,0.1093,0.3886,3.78,264.6,181.2,runs/fewshot_person_car/yolov8_fs_200/weights/best.pt,7.96
+YOLOv8,yolov8,300,48.01,29.49,36.54,0.2652,0.1082,0.121,0.4095,3.72,268.7,183.6,runs/fewshot_person_car/yolov8_fs_300/weights/best.pt,9.2
+YOLOv5,yolov5,100,41.33,24.73,30.95,0.2039,0.0727,0.0847,0.3231,4.03,248.1,174.6,runs/fewshot_person_car/yolov5_fs_100/weights/best.pt,6.15
+YOLOv5,yolov5,200,44.42,26.98,33.57,0.2324,0.0907,0.094,0.3708,4.09,244.3,171.5,runs/fewshot_person_car/yolov5_fs_200/weights/best.pt,7.55
+YOLOv5,yolov5,300,46.46,27.95,34.9,0.2498,0.1002,0.1045,0.3951,4.32,231.6,162.4,runs/fewshot_person_car/yolov5_fs_300/weights/best.pt,8.85

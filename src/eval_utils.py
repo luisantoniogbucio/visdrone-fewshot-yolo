@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gc
+import os
 import time
 from pathlib import Path
 from typing import Dict, List
@@ -8,11 +9,13 @@ from typing import Dict, List
 import cv2
 import numpy as np
 import torch
+import yaml
 from ultralytics import YOLO
 
 from src.config import (
     ACTIVE_CLASS_PROFILE,
     CLASS_PROFILES,
+    DATASETS_ROOT,
     FEWSHOT_SIZES,
     MODEL_SPECS,
     PROJECT_ROOT,
@@ -21,6 +24,54 @@ from src.config import (
     get_default_device,
 )
 from src.dataset_utils import get_profile_dataset_dir
+
+
+def _build_coco_eval_yaml(profile_name: str, coco_to_target: Dict[int, int], split: str = "val") -> Path:
+    if all(k == v for k, v in coco_to_target.items()):
+        return get_data_yaml(profile_name, max(FEWSHOT_SIZES))
+
+    src_dir = get_profile_dataset_dir(profile_name)
+    eval_dir = DATASETS_ROOT / f"{profile_name}_coco_eval"
+    img_link = eval_dir / "images" / split
+    lbl_dir = eval_dir / "labels" / split
+    lbl_dir.mkdir(parents=True, exist_ok=True)
+    img_link.parent.mkdir(parents=True, exist_ok=True)
+
+    real_imgs = (src_dir / "images" / split).resolve()
+    rel_target = Path(os.path.relpath(real_imgs, start=img_link.parent))
+    if img_link.is_symlink():
+        img_link.unlink()
+    if not img_link.exists():
+        img_link.symlink_to(rel_target)
+
+    target_to_coco = {v: k for k, v in coco_to_target.items()}
+    for lbl in (src_dir / "labels" / split).glob("*.txt"):
+        out_lines = []
+        for ln in lbl.read_text(encoding="utf-8").strip().splitlines():
+            parts = ln.split()
+            if not parts:
+                continue
+            tid = int(parts[0])
+            if tid in target_to_coco:
+                out_lines.append(f"{target_to_coco[tid]} " + " ".join(parts[1:]) + "\n")
+        (lbl_dir / lbl.name).write_text("".join(out_lines), encoding="utf-8")
+
+    cache_file = eval_dir / "labels" / f"{split}.cache"
+    if cache_file.exists():
+        cache_file.unlink()
+
+    split_txt = eval_dir / f"{split}.txt"
+    split_txt.write_text((src_dir / f"{split}.txt").read_text(encoding="utf-8"), encoding="utf-8")
+
+    names_80 = {i: f"cls_{i}" for i in range(80)}
+    profile_names = CLASS_PROFILES[profile_name]["names"]
+    for coco_id, tid in coco_to_target.items():
+        names_80[coco_id] = profile_names[tid]
+
+    yml_path = eval_dir / f"visdrone_{profile_name}_coco_eval.yaml"
+    cfg = {"train": f"{split}.txt", "val": f"{split}.txt", split: f"{split}.txt", "names": names_80}
+    yml_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return yml_path
 
 
 def _cleanup_gpu() -> None:
@@ -118,6 +169,10 @@ def evaluate_weights(
     ap50 = float(metrics.box.map50)
     map50_95 = float(metrics.box.map)
     val_infer_ms = float(metrics.speed.get("inference", 0.0))
+    ap50_per_cls: Dict[int, float] = {}
+    if hasattr(metrics.box, "ap_class_index") and hasattr(metrics.box, "ap50"):
+        for cid, val in zip(metrics.box.ap_class_index, metrics.box.ap50):
+            ap50_per_cls[int(cid)] = round(float(val), 4)
 
     del model
     _cleanup_gpu()
@@ -136,6 +191,7 @@ def evaluate_weights(
         "f1_pct": round(f1 * 100.0, 2),
         "ap50": round(ap50, 4),
         "map50_95": round(map50_95, 4),
+        "ap50_per_cls": ap50_per_cls,
         "val_infer_ms": round(val_infer_ms, 2),
         **fps_stats,
     }
@@ -152,6 +208,7 @@ def evaluate_all_models(
     """Evalúa los 9 few-shot y los 3 base sobre `split` ("val" o "test" = VisDrone test-dev)."""
     device = device or get_default_device()
     profile = CLASS_PROFILES[profile_name]
+    target_names: Dict[int, str] = profile["names"]
     data_yaml = get_data_yaml(profile_name, max(sizes))
     dataset_dir = get_profile_dataset_dir(profile_name)
     val_images = sorted((dataset_dir / "images" / split).glob("*.jpg"))
@@ -167,7 +224,7 @@ def evaluate_all_models(
             res = evaluate_weights(
                 best_pt, data_yaml, val_images, imgsz=imgsz, device=device, split=split, max_det=max_det
             )
-            fewshot_rows.append({
+            row = {
                 "Modelo": spec["display_name"],
                 "key": key,
                 "Imágenes": n,
@@ -176,19 +233,27 @@ def evaluate_all_models(
                 "F1 (%)": res["f1_pct"],
                 "AP@50": res["ap50"],
                 "mAP@50-95": res["map50_95"],
+            }
+            if len(target_names) > 1:
+                for tid, cname in target_names.items():
+                    row[f"AP@50 ({cname})"] = res["ap50_per_cls"].get(tid, 0.0)
+            row.update({
                 "Infer (ms)": res["infer_ms"],
                 "FPS (infer)": res["fps_infer"],
                 "FPS (e2e)": res["fps_e2e"],
                 "weights": _rel(best_pt),
             })
+            fewshot_rows.append(row)
 
     base_rows: List[Dict] = []
     coco_classes = profile.get("coco_eval_classes")
-    if coco_classes is not None:
+    coco_to_target = profile.get("coco_to_target")
+    if coco_classes is not None and coco_to_target is not None:
+        coco_yaml = _build_coco_eval_yaml(profile_name, coco_to_target, split=split)
         for key, spec in MODEL_SPECS.items():
             res = evaluate_weights(
                 spec["base_weights"],
-                data_yaml,
+                coco_yaml,
                 val_images,
                 imgsz=imgsz,
                 device=device,
@@ -196,7 +261,7 @@ def evaluate_all_models(
                 split=split,
                 max_det=max_det,
             )
-            base_rows.append({
+            row = {
                 "Modelo": spec["display_name"],
                 "key": key,
                 "Referencia": "Base COCO (sin Few-Shot)",
@@ -205,10 +270,16 @@ def evaluate_all_models(
                 "F1 (%)": res["f1_pct"],
                 "AP@50": res["ap50"],
                 "mAP@50-95": res["map50_95"],
+            }
+            if len(target_names) > 1:
+                for coco_id, tid in coco_to_target.items():
+                    row[f"AP@50 ({target_names[tid]})"] = res["ap50_per_cls"].get(coco_id, 0.0)
+            row.update({
                 "Infer (ms)": res["infer_ms"],
                 "FPS (infer)": res["fps_infer"],
                 "FPS (e2e)": res["fps_e2e"],
                 "weights": _rel(spec["base_weights"]),
             })
+            base_rows.append(row)
 
     return fewshot_rows, base_rows

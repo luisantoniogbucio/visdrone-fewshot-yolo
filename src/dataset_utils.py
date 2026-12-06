@@ -236,6 +236,16 @@ def _assign_stratification_bin(df: pd.DataFrame, target_names: Dict[int, str]) -
         return bins.map(lambda b: names[int(b)]).astype(str)
 
     cls_cols = [f"cls_{cid}_{cname}" for cid, cname in target_names.items()]
+    if len(target_names) == 2:
+        c0, c1 = cls_cols[0], cls_cols[1]
+        both = (df[c0] > 0) & (df[c1] > 0)
+        med_total = df.loc[both, "n_boxes"].median() if both.any() else df["n_boxes"].median()
+        out = pd.Series("ambas_baja", index=df.index, dtype=str)
+        out[(df[c0] > 0) & (df[c1] == 0)] = "solo_" + target_names[0]
+        out[(df[c0] == 0) & (df[c1] > 0)] = "solo_" + target_names[1]
+        out[both & (df["n_boxes"] > med_total)] = "ambas_alta"
+        return out
+
     rarest_order = list(df[cls_cols].sum().sort_values(ascending=True).index)
 
     def pick_rarest(row: pd.Series) -> str:
@@ -331,9 +341,14 @@ def build_profile_dataset(
         "fewshot_subsets": {},
     }
     for n, sdf in subsets.items():
+        per_class = {
+            cname: int(sdf[f"cls_{cid}_{cname}"].sum())
+            for cid, cname in CLASS_PROFILES[profile_name]["names"].items()
+        }
         summary["fewshot_subsets"][str(n)] = {
             "n_images": int(len(sdf)),
             "total_boxes": int(sdf["n_boxes"].sum()),
+            "boxes_per_class": per_class,
             "mean_boxes_per_img": round(float(sdf["n_boxes"].mean()), 2),
             "median_boxes_per_img": round(float(sdf["n_boxes"].median()), 2),
             "median_box_area_px": round(float(sdf["median_box_area_px"].median()), 1),

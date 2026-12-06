@@ -1,0 +1,10 @@
+run,modelo,imagenes,freeze,epochs,minutos,status,best_pt
+yolo11_fs_100,YOLO11,100,23,100,6.5,completed,runs/fewshot_person_car/yolo11_fs_100/weights/best.pt
+yolo11_fs_200,YOLO11,200,23,100,8.09,completed,runs/fewshot_person_car/yolo11_fs_200/weights/best.pt
+yolo11_fs_300,YOLO11,300,23,100,10.2,completed,runs/fewshot_person_car/yolo11_fs_300/weights/best.pt
+yolov8_fs_100,YOLOv8,100,22,100,6.53,completed,runs/fewshot_person_car/yolov8_fs_100/weights/best.pt
+yolov8_fs_200,YOLOv8,200,22,100,7.96,completed,runs/fewshot_person_car/yolov8_fs_200/weights/best.pt
+yolov8_fs_300,YOLOv8,300,22,100,9.2,completed,runs/fewshot_person_car/yolov8_fs_300/weights/best.pt
+yolov5_fs_100,YOLOv5,100,24,100,6.15,completed,runs/fewshot_person_car/yolov5_fs_100/weights/best.pt
+yolov5_fs_200,YOLOv5,200,24,100,7.55,completed,runs/fewshot_person_car/yolov5_fs_200/weights/best.pt
+yolov5_fs_300,YOLOv5,300,24,100,8.85,completed,runs/fewshot_person_car/yolov5_fs_300/weights/best.pt

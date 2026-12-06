@@ -38,6 +38,13 @@ CLASS_PROFILES: Dict[str, Dict] = {
         "coco_eval_classes": [0],
         "coco_to_target": {0: 0},
     },
+    "person_car": {
+        "description": "Personas y autos (pedestrian + people, car)",
+        "names": {0: "person", 1: "car"},
+        "raw_to_target": {1: 0, 2: 0, 4: 1},
+        "coco_eval_classes": [0, 2],
+        "coco_to_target": {0: 0, 2: 1},
+    },
     "visdrone_10classes": {
         "description": "Las 10 clases de VisDrone",
         "names": {
