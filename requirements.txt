@@ -1,0 +1,18 @@
+# Entorno del proyecto (Python 3.10–3.13). Instalar con:  pip install -r requirements.txt
+# En Mac con Apple Silicon (M1/M2/M3) el torch de PyPI ya incluye el backend "mps".
+# En Linux/Windows con NVIDIA instala primero torch con CUDA: https://pytorch.org/get-started/locally/
+#
+# Los resultados del reporte se obtuvieron con Ultralytics 8.4. La versión fija importa: cómo se cargan
+# los pesos con `pretrained=<.pt>` y cómo se congelan las BatchNorm con `freeze` ha cambiado entre versiones.
+ultralytics>=8.4.0,<8.5
+torch>=2.2
+torchvision>=0.17
+numpy
+pandas
+pyyaml
+pillow
+opencv-python
+matplotlib
+seaborn
+jupyter
+pytest

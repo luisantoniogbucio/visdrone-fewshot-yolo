@@ -1,0 +1,10 @@
+{
+  "person_count_train": 106393,
+  "person_median_side_px": 17.4,
+  "person_pct_under_32px": 83.4,
+  "car_count_train": 144864,
+  "car_median_side_px": 33.2,
+  "car_pct_under_32px": 48.2,
+  "val_person_count": 13969,
+  "val_car_count": 14064
+}

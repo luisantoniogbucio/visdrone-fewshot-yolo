@@ -1,10 +1,10 @@
 Modelo,key,Imágenes,Precisión (%),Recall (%),F1 (%),AP@50,mAP@50-95,Infer (ms),FPS (infer),FPS (e2e),weights,Tiempo entren. (min)
-YOLO11,yolo11,100,27.27,16.19,20.32,0.0953,0.024,6.52,153.4,111.4,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolo11_fs_100/weights/best.pt,5.89
-YOLO11,yolo11,200,31.14,18.34,23.08,0.1249,0.0317,5.97,167.5,120.3,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolo11_fs_200/weights/best.pt,7.65
-YOLO11,yolo11,300,31.58,19.24,23.91,0.1359,0.0352,6.13,163.1,117.0,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolo11_fs_300/weights/best.pt,9.12
-YOLOv8,yolov8,100,28.03,16.41,20.7,0.0989,0.0248,4.7,212.9,143.6,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolov8_fs_100/weights/best.pt,6.05
-YOLOv8,yolov8,200,30.33,19.06,23.41,0.1265,0.0342,4.55,219.9,147.0,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolov8_fs_200/weights/best.pt,7.38
-YOLOv8,yolov8,300,32.51,19.59,24.45,0.1369,0.0353,4.64,215.5,143.4,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolov8_fs_300/weights/best.pt,8.88
-YOLOv5,yolov5,100,25.13,14.65,18.51,0.0806,0.0184,4.88,204.9,140.1,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolov5_fs_100/weights/best.pt,5.94
-YOLOv5,yolov5,200,30.13,18.49,22.92,0.1226,0.031,5.06,197.7,135.1,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolov5_fs_200/weights/best.pt,8.08
-YOLOv5,yolov5,300,31.8,18.58,23.46,0.1297,0.0335,5.02,199.4,135.9,/home/jose/Programming/Vision/Drone_CV/runs/fewshot_person_only/yolov5_fs_300/weights/best.pt,9.6
+YOLO11,yolo11,100,27.27,16.19,20.32,0.0953,0.024,6.52,153.4,111.4,runs/fewshot_person_only/yolo11_fs_100/weights/best.pt,5.89
+YOLO11,yolo11,200,31.14,18.34,23.08,0.1249,0.0317,5.97,167.5,120.3,runs/fewshot_person_only/yolo11_fs_200/weights/best.pt,7.65
+YOLO11,yolo11,300,31.58,19.24,23.91,0.1359,0.0352,6.13,163.1,117.0,runs/fewshot_person_only/yolo11_fs_300/weights/best.pt,9.12
+YOLOv8,yolov8,100,28.03,16.41,20.7,0.0989,0.0248,4.7,212.9,143.6,runs/fewshot_person_only/yolov8_fs_100/weights/best.pt,6.05
+YOLOv8,yolov8,200,30.33,19.06,23.41,0.1265,0.0342,4.55,219.9,147.0,runs/fewshot_person_only/yolov8_fs_200/weights/best.pt,7.38
+YOLOv8,yolov8,300,32.51,19.59,24.45,0.1369,0.0353,4.64,215.5,143.4,runs/fewshot_person_only/yolov8_fs_300/weights/best.pt,8.88
+YOLOv5,yolov5,100,25.13,14.65,18.51,0.0806,0.0184,4.88,204.9,140.1,runs/fewshot_person_only/yolov5_fs_100/weights/best.pt,5.94
+YOLOv5,yolov5,200,30.13,18.49,22.92,0.1226,0.031,5.06,197.7,135.1,runs/fewshot_person_only/yolov5_fs_200/weights/best.pt,8.08
+YOLOv5,yolov5,300,31.8,18.58,23.46,0.1297,0.0335,5.02,199.4,135.9,runs/fewshot_person_only/yolov5_fs_300/weights/best.pt,9.6

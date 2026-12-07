@@ -10,15 +10,16 @@ Comparación de **YOLOv5**, **YOLOv8** y **YOLO11** (escala `n`) modificados con
 
 ```text
 ├── configs/
-│   ├── datasets/        # YAMLs de VisDrone (100, 200, 300 y completo)
 │   └── models/          # YAMLs base (*Extended.yaml) y few-shot (*ExtendedFewShot.yaml)
 ├── notebooks/
 │   ├── 01_EDA_y_Dataset_VisDrone.ipynb
 │   ├── 02_Arquitecturas_YAML_y_Validacion.ipynb
 │   └── 03_Evaluacion_y_Resultados.ipynb
 ├── scripts/
+│   ├── 00_download.py       # VisDrone (train/val/test-dev) y pesos desde el GitHub Release
 │   ├── 01_prepare_dataset.py
 │   └── 02_train_fewshot.py
+├── tests/               # Pruebas rápidas del pipeline (python -m pytest -q)
 ├── src/
 │   ├── config.py        # Rutas, hiperparámetros y perfiles de clases (escalable a 10 clases)
 │   ├── dataset_utils.py # Limpieza, conversión VisDrone -> YOLO y muestreo 100/200/300
@@ -32,26 +33,53 @@ Comparación de **YOLOv5**, **YOLOv8** y **YOLO11** (escala `n`) modificados con
     └── Proyecto_Final_YOLO_VisDrone.pdf
 ```
 
-> Nota: `data/`, `runs/` y los pesos `weights/*.pt` están excluidos del repositorio mediante `.gitignore` por tamaño.
+> Nota: `data/`, `runs/` y los pesos `*.pt` están excluidos del repositorio mediante `.gitignore` por tamaño.
+> Los pesos se publican como assets del GitHub Release `weights-v1` y se descargan con `scripts/00_download.py`.
 
 ## Uso rápido
 
-1. Activar el ambiente Conda con PyTorch (CUDA) y Ultralytics:
+Todos los comandos se ejecutan desde la raíz del proyecto.
+
+1. Crear el ambiente e instalar dependencias:
    ```bash
-   conda activate (nombre)
+   python -m venv .venv && source .venv/bin/activate
+   pip install -r requirements.txt
    ```
-2. Preparar etiquetas YOLO y splits reproducibles (`100`, `200`, `300`) a partir de `data/VisDrone_raw/`:
+2. Descargar VisDrone2019-DET (train, val y test-dev, ~2 GB) y los pesos:
+   ```bash
+   python scripts/00_download.py --dataset
+   python scripts/00_download.py --weights base fewshot
+   ```
+3. Preparar etiquetas YOLO y splits reproducibles (`100`, `200`, `300`, más `val` y `test`):
    ```bash
    python scripts/01_prepare_dataset.py
    # Opcional para escalar a las 10 clases de VisDrone:
    # python scripts/01_prepare_dataset.py --profile visdrone_10classes
    ```
-3. Ejecutar los 9 entrenamientos Few-Shot (requiere `weights/*Extended_best.pt`):
+   Los YAML de datos se generan en `data/datasets/<perfil>/visdrone_<perfil>_<n>.yaml` sin rutas absolutas,
+   así que funcionan en cualquier máquina.
+4. Ejecutar los 9 entrenamientos Few-Shot (requiere `weights/*Extended_best.pt`):
    ```bash
    python scripts/02_train_fewshot.py --pilot   # prueba rápida de 2 épocas
    python scripts/02_train_fewshot.py           # 9 corridas completas (100 épocas, batch=8)
    ```
-4. Evaluar métricas, FPS y regenerar figuras ejecutando `notebooks/03_Evaluacion_y_Resultados.ipynb`.
+   El dispositivo se detecta solo: CUDA (`0`), Apple Silicon (`mps`) o `cpu`. Se puede forzar con
+   `--device mps` o con la variable `VISDRONE_DEVICE`. En `mps` el entrenamiento no es bit a bit
+   determinista aunque se fije `seed`.
+5. Evaluar métricas, FPS y regenerar figuras ejecutando `notebooks/03_Evaluacion_y_Resultados.ipynb`.
+6. Verificar el pipeline sin GPU ni descargas:
+   ```bash
+   python -m pytest -q
+   ```
+
+## Publicar los pesos (una sola vez, desde la máquina que los tiene)
+
+```bash
+python scripts/00_download.py --pack-weights      # copia a dist/weights/ y calcula SHA-256
+gh release create weights-v1 dist/weights/* --title "Pesos del proyecto" --notes "Pesos base y few-shot"
+```
+
+Si el repositorio es privado, la descarga usa el CLI `gh` (requiere `gh auth login`).
 
 ## Resumen de resultados (`VisDrone-val`, 548 imágenes)
 

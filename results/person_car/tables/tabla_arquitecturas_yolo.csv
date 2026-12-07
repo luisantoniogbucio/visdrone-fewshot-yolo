@@ -1,0 +1,4 @@
+Modelo,Base YAML,FewShot YAML,Capas base,Capas FewShot,Freeze,Detect FewShot,Strides,Tensores transferidos (sin Detect),Params totales,Params congelados,Params entrenables,Entrenables (%),Forward OK
+YOLO11,yolo11Extended.yaml,yolo11ExtendedFewShot.yaml,25,34,23,"[28, 30, 32]","[16, 32, 32]",378/378,4738214,1780288,2957926,62.4,True
+YOLOv8,yolov8Extended.yaml,yolov8ExtendedFewShot.yaml,24,33,22,"[27, 29, 31]","[16, 32, 32]",270/270,5875894,1766480,4109414,69.9,True
+YOLOv5,yolov5Extended.yaml,yolov5ExtendedFewShot.yaml,26,35,24,"[29, 31, 33]","[16, 32, 32]",342/342,5373510,1460704,3912806,72.8,True
