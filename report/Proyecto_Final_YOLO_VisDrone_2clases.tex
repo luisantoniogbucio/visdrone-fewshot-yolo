@@ -113,7 +113,7 @@
   José Adolfo Vázquez Dávila & Modelos YOLO, adaptación de los archivos YAML (\textit{few-shot} con \textit{reweighting}), entrenamientos en GPU con PyTorch y comparación de resultados. \\
   \midrulethin
   \rowcolor{rowalt}
-  Luis Antonio Gúzman Bucio & Manejo y limpieza de VisDrone2019-DET en Python, mejoras para correr el código en distintos equipos, armado de subconjuntos, métricas, gráficas y reporte. \\
+  Luis Antonio Guzmán Bucio & Manejo y limpieza de VisDrone2019-DET en Python, mejoras para correr el código en distintos equipos, armado de subconjuntos, métricas, gráficas y reporte. \\
   \hline
 \end{tabularx}
 
@@ -121,7 +121,7 @@
 {\sffamily\bfseries\color{navy}Cómo nos organizamos y qué hizo cada quien:}
 \begin{itemize}
   \item \textit{José Adolfo Vázquez Dávila:} preparó el ambiente con PyTorch y Ultralytics, revisó que los pesos base cargaran bien, armó los archivos \texttt{yolov8ExtendedFewShot.yaml} y \texttt{yolov5ExtendedFewShot.yaml}, corrió las pruebas iniciales y los 9 entrenamientos en la RTX 3050, y documentó los cambios de cada modelo. Habilidades: PyTorch y Ultralytics, definición de arquitecturas en YAML y entrenamiento en GPU.
-  \item \textit{Luis Antonio Gúzman Bucio:} revisó cómo venían las etiquetas de VisDrone2019-DET, limpió las cajas que no servían, ajustó las rutas relativas y el soporte para distintos equipos (CUDA/MPS/CPU), armó los subconjuntos de 100, 200 y 300 imágenes, sacó las métricas por clase y los FPS, y organizó las gráficas y la redacción del reporte. Habilidades: Python (pandas, NumPy), análisis y visualización de datos, y redacción técnica en \LaTeX.
+  \item \textit{Luis Antonio Guzmán Bucio:} revisó cómo venían las etiquetas de VisDrone2019-DET, limpió las cajas que no servían, ajustó las rutas relativas y el soporte para distintos equipos (CUDA/MPS/CPU), armó los subconjuntos de 100, 200 y 300 imágenes, sacó las métricas por clase y los FPS, y organizó las gráficas y la redacción del reporte. Habilidades: Python (pandas, NumPy), análisis y visualización de datos, y redacción técnica en \LaTeX.
   \item \textit{Trabajo en conjunto:} entre los dos definimos la idea inicial, primero probamos con una clase (\texttt{person}) y después ampliamos el experimento a dos clases compatibles con COCO (\texttt{person} y \texttt{car}) para comparar objetos chicos contra medianos, y revisamos juntos las tablas, gráficas y conclusiones.
 \end{itemize}
 
@@ -139,7 +139,7 @@
 \secrule
 
 \subsection{Objetivo}
-Entrenar y comparar tres versiones de YOLO modificadas con \textit{Few-Shot Learning} y \textit{reweighting} (YOLOv5, YOLOv8 y YOLO11) para detectar personas (\texttt{person}) y automóviles (\texttt{car}) en fotos de drones (VisDrone2019-DET), usando únicamente conjuntos chicos de 100, 200 y 300 imágenes para entrenar. La idea es ver qué tanto mejoran conforme les damos más fotos, notar la diferencia entre detectar objetos muy chicos (personas) frente a otros más grandes (coches), y ver cuál conviene más entre detectar bien y correr rápido (FPS).
+Entrenar y comparar tres versiones de YOLO modificadas con \textit{Few-Shot Learning} y \textit{reweighting} (YOLOv5, YOLOv8 y YOLO11) para detectar personas (\texttt{person}) y automóviles (\texttt{car}) en fotos de drones (VisDrone2019-DET), usando únicamente conjuntos chicos de 100, 200 y 300 imágenes para entrenar. La idea es ver qué tanto mejoran conforme les damos más fotos, notar la diferencia entre detectar objetos muy chicos (personas) frente a otros más grandes (coches), y ver cuál ofrece el mejor equilibrio entre detectar bien y correr rápido (FPS).
 
 \subsection{Contexto y para qué sirve}
 Detectar al mismo tiempo personas y coches desde un dron sirve en situaciones donde una cámara fija a nivel de calle no alcanza a cubrir toda el área:
@@ -165,7 +165,7 @@ En la primera presentación habíamos propuesto usar las 10 clases de VisDrone20
 Cuando se piensa en drones o laptops no solo importa atinar, sino correr rápido y usar poca memoria. Todo lo corrimos en una laptop con una NVIDIA GeForce RTX 3050 (4 GB de VRAM), así que usamos el tamaño más chico (\texttt{n}, nano), imágenes de 640$\times$640 px y un \textit{batch size} moderado. Esperábamos pasar de sobra los 30 FPS (tiempo real), ver mejoras al subir de 100 a 200 y 300 fotos, y notar una ganancia más clara en \texttt{car} (por ser más grande) junto con un mejor \textit{recall} general frente a los modelos base de COCO.
 
 % ========================== 3. MODELOS DE CNN ==========================
-\section{Modelos de CNN usados --- Few-Shot Learning con Reweighting}
+\section{Modelos de CNN usados: Few-Shot Learning con Reweighting}
 \secrule
 
 \subsection{Enfoque Few-Shot Learning con Reweighting}
@@ -186,8 +186,8 @@ Contábamos con los dos archivos YAML de ejemplo para YOLO11: el base (\texttt{y
 
 Tomando YOLO11 como ejemplo, los cambios entre el YAML base y el \textit{few-shot} son cuatro:
 \begin{enumerate}
-  \item Capa \texttt{nn.Identity} al inicio (índice \texttt{0}, en ambos YAML): se pone \texttt{[-1, 1, nn.Identity, [None]]} al principio. No añade parámetros ni cambia la imagen RGB, solo sirve para poder jalar la imagen original más adelante usando el índice \texttt{0}. Por eso todos los demás índices se recorren $+1$.
-  \item Backbone y Neck iguales y congelados: las capas \texttt{0..23} son idénticas en ambos archivos. Eso nos deja cargar el 100\% de los pesos base (\texttt{pretrained=best.pt}) y congelar las capas iniciales con \texttt{freeze=23} (congela \texttt{0..22}).
+  \item Capa \texttt{nn.Identity} al inicio (índice \texttt{0}, en ambos YAML): se pone \texttt{[-1, 1, nn.Identity, [None]]} al principio. No añade parámetros ni cambia la imagen RGB, solo sirve para poder tomar la imagen original más adelante usando el índice \texttt{0}. Por eso todos los demás índices se recorren $+1$.
+  \item Backbone y neck iguales (casi todo congelado): las capas \texttt{0..23} son idénticas en ambos archivos. Eso nos deja cargar el 100\% de los pesos base (\texttt{pretrained=best.pt}) y congelar las capas iniciales con \texttt{freeze=23} (congela \texttt{0..22}).
   \item Quitar el \texttt{Detect} original: se comenta la línea \texttt{[[17, 20, 23], 1, Detect, [nc]]} del modelo base.
   \item Agregar las capas extra en paralelo (capas \texttt{24..32}): se añaden convoluciones que salen desde la capa \texttt{0}, van reduciendo el tamaño de la imagen paso a paso y se concatenan (\texttt{Concat}) con las tres salidas del \textit{neck} (\texttt{17}, \texttt{20} y \texttt{23}), para terminar en un nuevo \texttt{Detect} en \texttt{[28, 30, 32]}:
 \end{enumerate}
@@ -260,7 +260,7 @@ Para comparar parejo las 9 corridas usamos la misma configuración en todas: 100
 
 Durante el entrenamiento nos topamos con tres dificultades:
 \begin{itemize}
-  \item Rutas relativas en Ultralytics: al inicio no encontraba las imágenes desde las listas \texttt{.txt} hasta que las pusimos en la carpeta \texttt{person\_car} con el prefijo \texttt{./images/...} y quitamos rutas absolutas de los YAML.
+  \item Rutas relativas en Ultralytics: al inicio Ultralytics no encontraba las imágenes desde las listas \texttt{.txt} hasta que las pusimos en la carpeta \texttt{person\_car} con el prefijo \texttt{./images/...} y quitamos rutas absolutas de los YAML.
   \item Pocos pasos con \texttt{batch=16}: en una prueba rápida de 25 épocas con 100 fotos, la red solo actualizaba pesos 7 veces por época y casi no aprendía. Bajarlo a \texttt{batch=8} ($\sim$0.7 GB de VRAM) subió a 13 pasos por época y lo dejamos correr 100 épocas completas.
   \item Índices distintos en COCO: en nuestro dataset \texttt{car} es la clase \texttt{1}, pero en COCO es la \texttt{2} (la \texttt{1} es \texttt{bicycle}). Para evaluar los modelos base sin modificarlos ni reentrenarlos, generamos unas etiquetas temporales de validación con los índices de COCO (\texttt{0} y \texttt{2}).
 \end{itemize}
@@ -585,10 +585,10 @@ La Figura~\ref{fig:qual} compara lo que detectaron los tres modelos de 300 imág
 \begin{itemize}
   \setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
   \item \textit{Mejora al subir de 100 a 200 y 300 fotos:} las tres versiones mejoraron en todas las métricas cada vez que agregamos 100 imágenes. El salto más grande en mAP@50 estuvo entre 100 y 200 (+0.0272 a +0.0285), y de 200 a 300 siguieron subiendo aunque un poco menos (+0.0150 a +0.0174). En total, de 100 a 300 fotos YOLOv5 ganó +22.5\%, YOLOv8 +20.2\% y YOLO11 +20.0\%.
-  \item \textit{Few-Shot contra Base COCO (en \texttt{car} y en el promedio general):} en \texttt{car}, desde las 200 fotos los tres modelos \textit{few-shot} ya superan a los modelos base entrenados en $\sim$118,000 fotos de COCO (Figura~\ref{fig:perclass}). Con 300 fotos la ventaja llega a +11.9\% en YOLO11 (0.4021 vs 0.3594), +14.4\% en YOLOv8 (0.4095 vs 0.3580) y +19.3\% en YOLOv5 (0.3951 vs 0.3312), ya que en COCO casi todos los coches salen de lado o de frente y aquí aprendieron a verlos desde arriba. Gracias a esto, en el promedio general YOLOv8-FS queda arriba de YOLOv8 Base en mAP@50 (0.2652 vs 0.2575) y YOLOv5-FS también supera a su base (0.2498 vs 0.2353), mientras que YOLO11-FS queda prácticamente empatado (0.2528 vs 0.2539). Estas diferencias generales son pequeñas y se miden en el mismo conjunto con el que se eligió el mejor \textit{checkpoint} (ver Limitaciones); la ventaja clara y consistente está en \texttt{car}.
+  \item \textit{Few-Shot contra Base COCO (en \texttt{car} y en el promedio general):} en \texttt{car}, desde las 200 fotos los tres modelos \textit{few-shot} ya superan a los modelos base entrenados en $\sim$118,000 fotos de COCO (Figura~\ref{fig:perclass}). Con 300 fotos la ventaja llega a +11.9\% en YOLO11 (0.4021 vs 0.3594), +14.4\% en YOLOv8 (0.4095 vs 0.3580) y +19.3\% en YOLOv5 (0.3951 vs 0.3312), probablemente porque en COCO casi todos los coches salen de lado o de frente, y aquí los modelos aprendieron a verlos desde arriba. Gracias a esto, en el promedio general YOLOv8-FS queda arriba de YOLOv8 Base en mAP@50 (0.2652 vs 0.2575) y YOLOv5-FS también supera a su base (0.2498 vs 0.2353), mientras que YOLO11-FS queda prácticamente empatado (0.2528 vs 0.2539). Estas diferencias generales son pequeñas y se miden en el mismo conjunto con el que se eligió el mejor \textit{checkpoint} (ver Limitaciones); la ventaja clara y consistente está en \texttt{car}.
   \item \textit{Por qué \texttt{person} y \texttt{mAP@50-95} quedan abajo del Base:} a diferencia de los coches (mediana de 33.2 px), las personas miden apenas 17.4 px en mediana ($\sim$8 px al bajar la foto a 640) y más de la mitad aparecen parcialmente tapadas. Con solo 300 fotos (0.25\% de COCO) y salidas menos finas en el nuevo \texttt{Detect}, cuesta más ubicar personas diminutas y ajustar bordes con precisión: por eso \texttt{AP@50 (person)} queda en 0.1036--0.1210 contra 0.1395--0.1571 del base, y \texttt{mAP@50-95} en 0.100--0.108 contra 0.120--0.131.
-  \item \textit{Velocidad (FPS):} los tres modelos sobran para video en tiempo real (161.7--189.9 FPS totales y 220.8--276.2 FPS de inferencia). YOLOv8 fue el más rápido, seguido de YOLOv5 y YOLO11 (cuyo bloque \texttt{C2PSA} agrega un poco de tiempo con \texttt{batch=1}). YOLOv8-FS y YOLO11-FS incluso corrieron ligeramente más rápido que sus versiones base (183.6 vs 178.9 y 161.7 vs 154.7 FPS totales) porque su salida solo evalúa 2 clases en lugar de 80, haciendo más rápido el filtro final (NMS).
-  \item \textit{Durante el entrenamiento:} en la Figura~\ref{fig:curves} la pérdida de validación \texttt{box + cls} baja de $\sim$34 en la época 1 a $\sim$4.3 en la época 20 y se mantiene pareja cerca de 3.91--3.97 hasta la época 100, sin volver a subir. Congelar las capas base evitó que memorizaran las 300 fotos. Los mejores pesos de las 9 corridas salieron entre las épocas 80 y 90 (los tres de 300 imágenes en la época 85).
+  \item \textit{Velocidad (FPS):} los tres modelos sobran para video en tiempo real (161.7--189.9 FPS totales y 220.8--276.2 FPS de inferencia). YOLOv8 fue el más rápido, seguido de YOLOv5 y YOLO11 (cuyo bloque \texttt{C2PSA} agrega un poco de tiempo con \texttt{batch=1}). YOLOv8-FS y YOLO11-FS incluso corrieron ligeramente más rápido que sus versiones base (183.6 vs 178.9 y 161.7 vs 154.7 FPS totales). Una explicación posible es que su salida solo evalúa 2 clases en lugar de 80, lo que aligera el filtro final (NMS); sin embargo, YOLOv5-FS fue más lento que su base (162.4 vs 170.8), así que diferencias de pocos FPS también pueden deberse a la variación entre mediciones.
+  \item \textit{Durante el entrenamiento:} en la Figura~\ref{fig:curves} la pérdida de validación \texttt{box + cls} baja de $\sim$34 en la época 1 a $\sim$4.3 en la época 20 y se mantiene pareja cerca de 3.91--3.97 hasta la época 100, sin volver a subir. Esto sugiere que congelar las capas base evitó que memorizaran las 300 fotos. Los mejores pesos de las 9 corridas salieron entre las épocas 80 y 90 (los tres de 300 imágenes en la época 85).
 \end{itemize}
 
 % ========================== 7. ANÁLISIS Y CONCLUSIONES ==========================
@@ -599,12 +599,12 @@ La Figura~\ref{fig:qual} compara lo que detectaron los tres modelos de 300 imág
 Tomando en cuenta las métricas generales, cómo rinde cada clase, el tiempo de entrenamiento ($\sim$9 min con 300 fotos) y la velocidad en la RTX 3050:
 
 \callout{Mejor opción general: YOLOv8-FewShot (300 imágenes)}{%
-Obtuvo los valores más altos en las métricas de detección (\texttt{mAP@50} = 0.2652, \texttt{mAP@50-95} = 0.1082, Precisión = 48.01\%, Recall = 29.49\%, F1 = 36.54\%, \texttt{AP person} = 0.1210 y \texttt{AP car} = 0.4095) aunque la diferencia con YOLO11 y YOLOv5 es pequeña (0.012--0.015 en mAP@50) y, con una sola corrida, no alcanza para decir que sea claramente mejor. Lo que sí lo distingue es que fue el más rápido (183.6 FPS totales, 3.72 ms por imagen). También fue el mejor con 100 y 200 fotos (mAP@50 de 0.2207 y 0.2490) y le ganó a su propio modelo base de COCO tanto en exactitud (+3.0\% en mAP@50, +14.4\% en \texttt{car}) como en velocidad (+4.7 FPS totales). Sus bloques \texttt{C2f} rápidos y tener más parámetros entrenables (4.11M) le dieron el mejor balance.}
+Obtuvo los valores más altos en las métricas de detección (\texttt{mAP@50} = 0.2652, \texttt{mAP@50-95} = 0.1082, Precisión = 48.01\%, Recall = 29.49\%, F1 = 36.54\%, \texttt{AP person} = 0.1210 y \texttt{AP car} = 0.4095) aunque la diferencia con YOLO11 y YOLOv5 es pequeña (0.012--0.015 en mAP@50) y, con una sola corrida, no alcanza para decir que sea claramente mejor. Lo que sí lo distingue es que fue el más rápido (183.6 FPS totales, 3.72 ms por imagen). También fue el mejor con 100 y 200 fotos (mAP@50 de 0.2207 y 0.2490) y le ganó a su propio modelo base de COCO tanto en exactitud (+3.0\% en mAP@50, +14.4\% en \texttt{car}) como en velocidad (+4.7 FPS totales). Es probable que sus bloques \texttt{C2f}, que son rápidos, y su mayor número de parámetros entrenables (4.11M) expliquen ese balance.}
 
 \callout{Opción más ligera: YOLO11-FewShot (300 imágenes)}{%
 Si lo que importa es ahorrar memoria o espacio en disco, YOLO11 es la segunda mejor opción en exactitud general (\texttt{mAP@50} = 0.2528, F1 = 35.21\%, \texttt{AP car} = 0.4021), con 19.4\% menos parámetros que YOLOv8 (4.74M contra 5.88M) y corriendo a 161.7 FPS totales.}
 
-Por su lado, YOLOv5-FewShot fue el que más aprovechó subir de 100 a 300 fotos y el que más subió en \texttt{car} contra su base (+19.3\%, y +6.2\% en \texttt{mAP@50} general: 0.2498 vs 0.2353), quedando muy cerca de YOLO11 y entrenando un poco más rápido (22.55 min en total entre sus tres corridas).
+Por su lado, YOLOv5-FewShot fue el que más aprovechó subir de 100 a 300 fotos y el que más subió en \texttt{car} contra su base (+19.3\%, y +6.2\% en \texttt{mAP@50} general: 0.2498 vs 0.2353), quedando muy cerca de YOLO11 y entrenando un poco más rápido que los otros dos (22.55 min en total entre sus tres corridas).
 
 \subsection{Limitaciones y qué se podría mejorar}
 \begin{itemize}
@@ -617,7 +617,7 @@ Por su lado, YOLOv5-FewShot fue el que más aprovechó subir de 100 a 300 fotos 
 \end{itemize}
 
 \subsection{Conclusión}
-Este experimento confirma que adaptar modelos YOLO congelando las capas base y agregando unas capas extra de \textit{reweighting} funciona bien con apenas 100 a 300 fotos de dron y una GPU de laptop de 4 GB. Sumar la clase \texttt{car} dejó ver muy claro cuándo ayuda más esta técnica: en objetos con buen tamaño como los automóviles, 200--300 fotos bastan para ganarles claramente (+12\% a +19\%) a modelos entrenados con más de cien mil fotos de calle de COCO, e incluso quedar ligeramente arriba del modelo base en \texttt{mAP@50} general en YOLOv8 y YOLOv5, sin perder velocidad en tiempo real. En cambio, para personas muy chicas tomadas desde lejos, lo que más limita es la resolución de la imagen.
+Este experimento muestra que adaptar modelos YOLO congelando las capas base y agregando unas capas extra de \textit{reweighting} funciona bien con apenas 100 a 300 fotos de dron y una GPU de laptop de 4 GB. Sumar la clase \texttt{car} dejó ver muy claro cuándo ayuda más esta técnica: en objetos con buen tamaño como los automóviles, 200--300 fotos bastan para ganarles claramente (+12\% a +19\%) a modelos entrenados con más de cien mil fotos de calle de COCO, e incluso quedar ligeramente arriba del modelo base en \texttt{mAP@50} general en YOLOv8 y YOLOv5, sin perder velocidad en tiempo real. En cambio, para personas muy chicas tomadas desde lejos, lo que más parece limitar es la resolución de la imagen.
 
 % ========================== REFERENCIAS ==========================
 \vspace{4pt}
@@ -628,7 +628,7 @@ Este experimento confirma que adaptar modelos YOLO congelando las capas base y a
   \bibitem{visdrone}
   P. Zhu, L. Wen, D. Du, X. Bian, H. Fan, Q. Hu, and H. Ling,
   ``Detection and Tracking Meet Drones Challenge,''
-  \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 44, no. 11, pp. 7380--7399, 2021.
+  \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 44, no. 11, pp. 7380--7399, 2022.
 
   \bibitem{yolo}
   J. Redmon, S. Divvala, R. Girshick, and A. Farhadi,

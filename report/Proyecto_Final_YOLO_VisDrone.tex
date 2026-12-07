@@ -113,7 +113,7 @@
   José Adolfo Vázquez Dávila & Modelos YOLO, adaptación de los archivos YAML (\textit{few-shot} con \textit{reweighting}), entrenamientos en GPU y comparación de resultados. \\
   \midrulethin
   \rowcolor{rowalt}
-  Luis Antonio Gúzman Bucio & Limpieza y preparación de VisDrone2019-DET, armado de los conjuntos de 100, 200 y 300 imágenes, cálculo de métricas, gráficas y redacción del reporte. \\
+  Luis Antonio Guzmán Bucio & Limpieza y preparación de VisDrone2019-DET, armado de los conjuntos de 100, 200 y 300 imágenes, cálculo de métricas, gráficas y redacción del reporte. \\
   \hline
 \end{tabularx}
 
@@ -121,7 +121,7 @@
 \textbf{\sffamily\color{navy}Cómo nos organizamos y qué hizo cada quien:}
 \begin{itemize}
   \item \textbf{José Adolfo Vázquez Dávila:} Preparó el ambiente con PyTorch y Ultralytics, revisó que los pesos base cargaran bien, armó los archivos \texttt{yolov8ExtendedFewShot.yaml} y \texttt{yolov5ExtendedFewShot.yaml}, corrió las pruebas iniciales y los 9 entrenamientos en la RTX 3050, y documentó los cambios de cada modelo. \textit{Habilidades:} PyTorch y Ultralytics, definición de arquitecturas en YAML y entrenamiento en GPU.
-  \item \textbf{Luis Antonio Gúzman Bucio:} Revisó cómo venían las etiquetas de VisDrone2019-DET, limpió las cajas que no servían, armó los subconjuntos balanceados de 100, 200 y 300 fotos, sacó las métricas y los FPS, y organizó las gráficas y la redacción del reporte. \textit{Habilidades:} Python (pandas, NumPy), análisis y visualización de datos, y redacción técnica en \LaTeX.
+  \item \textbf{Luis Antonio Guzmán Bucio:} Revisó cómo venían las etiquetas de VisDrone2019-DET, limpió las cajas que no servían, armó los subconjuntos balanceados de 100, 200 y 300 fotos, sacó las métricas y los FPS, y organizó las gráficas y la redacción del reporte. \textit{Habilidades:} Python (pandas, NumPy), análisis y visualización de datos, y redacción técnica en \LaTeX.
   \item \textbf{Trabajo en conjunto:} Entre los dos definimos la idea inicial, revisamos los comentarios de la primera presentación, decidimos empezar con una sola clase (\texttt{person}) dejando el código fácil de ampliar a más clases, y revisamos juntos las tablas, gráficas y conclusiones.
 \end{itemize}
 
@@ -139,7 +139,7 @@
 \secrule
 
 \subsection{Objetivo}
-Entrenar y comparar tres versiones de YOLO modificadas con \textit{Few-Shot Learning} y \textit{reweighting} (\textbf{YOLOv5}, \textbf{YOLOv8} y \textbf{YOLO11}) para detectar personas en fotos tomadas desde drones (\textbf{VisDrone2019-DET}), usando únicamente conjuntos chicos de \textbf{100, 200 y 300 imágenes} para entrenar. La idea es ver qué tanto mejoran los modelos conforme les damos más fotos y cuál conviene más entre detectar bien y correr rápido (FPS).
+Entrenar y comparar tres versiones de YOLO modificadas con \textit{Few-Shot Learning} y \textit{reweighting} (\textbf{YOLOv5}, \textbf{YOLOv8} y \textbf{YOLO11}) para detectar personas en fotos tomadas desde drones (\textbf{VisDrone2019-DET}), usando únicamente conjuntos chicos de \textbf{100, 200 y 300 imágenes} para entrenar. La idea es ver qué tanto mejoran los modelos conforme les damos más fotos y cuál ofrece el mejor equilibrio entre detectar bien y correr rápido (FPS).
 
 \subsection{Contexto y para qué sirve}
 Detectar personas desde un dron es útil en lugares donde una cámara fija a nivel de calle no alcanza a ver toda el área:
@@ -165,7 +165,7 @@ De todas formas, en \texttt{src/config.py} dejamos las clases en un diccionario 
 Cuando se piensa en drones o laptops no solo importa que el modelo atine, sino que corra rápido y quepa en poca memoria. Todo lo corrimos en una laptop con una \textbf{NVIDIA GeForce RTX 3050 (4 GB de VRAM)}, así que usamos el tamaño más chico de los modelos (\textbf{\texttt{n}, nano}), imágenes de \textbf{640$\times$640 px} y un \textit{batch size} moderado. Esperábamos que los tres pasaran sin problema de 30 FPS (tiempo real), que mejoraran al subir de 100 a 200 y 300 fotos, y que el ajuste \textit{few-shot} ayudara a encontrar más personas (mejor \textit{recall}) que los modelos base entrenados solo en COCO.
 
 % ========================== 3. MODELOS DE CNN ==========================
-\section{Modelos de CNN usados --- Few-Shot Learning con Reweighting}
+\section{Modelos de CNN usados: Few-Shot Learning con Reweighting}
 \secrule
 
 \subsection{Enfoque Few-Shot Learning con Reweighting}
@@ -186,8 +186,8 @@ Contábamos con los dos archivos YAML de ejemplo para YOLO11: el base (\texttt{y
 
 Tomando YOLO11 como ejemplo, los cambios entre el YAML base y el \textit{few-shot} son cuatro:
 \begin{enumerate}
-  \item \textbf{Capa \texttt{nn.Identity} al inicio (índice \texttt{0}, en ambos YAML):} se pone \texttt{[-1, 1, nn.Identity, [None]]} al principio. No añade parámetros ni cambia la imagen RGB, solo sirve para poder jalar la imagen original más adelante usando el índice \texttt{0}. Por eso todos los demás índices se recorren $+1$.
-  \item \textbf{Backbone y Neck iguales y congelados:} las capas \texttt{0..23} son idénticas en ambos archivos. Eso nos deja cargar el 100\% de los pesos base (\texttt{pretrained=best.pt}) y congelar las capas iniciales con \texttt{freeze=23} (congela \texttt{0..22}).
+  \item \textbf{Capa \texttt{nn.Identity} al inicio (índice \texttt{0}, en ambos YAML):} se pone \texttt{[-1, 1, nn.Identity, [None]]} al principio. No añade parámetros ni cambia la imagen RGB, solo sirve para poder tomar la imagen original más adelante usando el índice \texttt{0}. Por eso todos los demás índices se recorren $+1$.
+  \item \textbf{Backbone y neck iguales (casi todo congelado):} las capas \texttt{0..23} son idénticas en ambos archivos. Eso nos deja cargar el 100\% de los pesos base (\texttt{pretrained=best.pt}) y congelar las capas iniciales con \texttt{freeze=23} (congela \texttt{0..22}).
   \item \textbf{Quitar el \texttt{Detect} original:} se comenta la línea \texttt{[[17, 20, 23], 1, Detect, [nc]]} del modelo base.
   \item \textbf{Agregar la rama paralela de \textit{reweighting} (capas \texttt{24..32}):} se añaden convoluciones que salen desde la capa \texttt{0}, van reduciendo el tamaño de la imagen paso a paso y se concatenan (\texttt{Concat}) con las tres salidas del \textit{neck} (\texttt{17}, \texttt{20} y \texttt{23}), para terminar en un nuevo \texttt{Detect} en \texttt{[28, 30, 32]}:
 \end{enumerate}
@@ -346,7 +346,7 @@ Las etiquetas originales vienen en texto con las columnas \texttt{x, y, w, h, sc
 \end{table}
 
 \subsection{Qué tan chicas son las personas en estas fotos}
-La Figura~\ref{fig:eda} deja ver por qué este dataset cuesta mucho más que COCO: hay fotos con muchísima gente (hasta 888 personas en una sola imagen, con mediana de 11 en \textit{train} y 20 en \textit{val}) y las cajas son muy chicas. En \textbf{86.0\%} de las imágenes con personas de \textit{train}, el tamaño mediano ($\sqrt{\text{área}}$) está por debajo de \textbf{32 px} (lo que en COCO ya cuenta como objeto pequeño), y la mediana general es de solo \textbf{16.9 px}. Cuando achicamos una foto de $1400\times1050$ a \texttt{640$\times$640}, una persona promedio queda de unos $\sim$8 píxeles.
+La Figura~\ref{fig:eda} deja ver por qué este dataset cuesta mucho más que COCO: hay fotos con muchísima gente (hasta 888 personas en una sola imagen, con mediana de 11 en \textit{train} y 20 en \textit{val}) y las cajas son muy chicas. En \textbf{86.0\%} de las imágenes con personas de \textit{train}, el tamaño mediano ($\sqrt{\text{área}}$) está por debajo de \textbf{32 px} (lo que en COCO ya cuenta como objeto pequeño), y la mediana general es de solo \textbf{16.9 px}. Cuando achicamos una foto de $1400\times1050$ a \texttt{640$\times$640}, una persona típica queda de unos $\sim$8 píxeles.
 
 \begin{figure}[htbp]
   \centering
@@ -359,7 +359,7 @@ La Figura~\ref{fig:eda} deja ver por qué este dataset cuesta mucho más que COC
 Para entrenar tomamos las 5,684 fotos de \textit{train} que sí tienen al menos una persona y las repartimos de forma pareja usando una semilla fija (\texttt{seed=42}):
 \begin{itemize}
   \item Separamos las fotos en 4 grupos iguales según cuántas personas salen: \texttt{q1\_baja} (1--5 personas), \texttt{q2\_media} (6--11), \texttt{q3\_alta} (12--23) y \texttt{q4\_muy\_alta} (24--888).
-  \item Fuimos eligiendo la misma cantidad de fotos de cada grupo (25 para el de 100, 50 para el de 200 y 75 para el de 300), de modo que las 100 primeras también están dentro de las 200, y las 200 dentro de las 300 ($D_{100} \subset D_{200} \subset D_{300}$). Así, cuando cambia la métrica al subir de tamaño, sabemos que es por agregar fotos nuevas y no por pura suerte de haber sacado otras imágenes distintas.
+  \item Fuimos eligiendo la misma cantidad de fotos de cada grupo (25 para el de 100, 50 para el de 200 y 75 para el de 300), de modo que las 100 primeras también están dentro de las 200, y las 200 dentro de las 300 ($D_{100} \subset D_{200} \subset D_{300}$). Así, cuando cambia la métrica al subir de tamaño, el cambio se debe a las fotos que agregamos y no a haber sorteado imágenes distintas.
   \item Para evaluar dejamos \textbf{siempre igual todo \texttt{VisDrone2019-DET-val}} (las 548 fotos, contando las 17 sin personas para también detectar falsas alarmas).
 \end{itemize}
 
@@ -548,11 +548,11 @@ La Figura~\ref{fig:qual} compara lo que detectaron los tres modelos de 300 imág
 \subsection{Qué muestran los resultados}
 \begin{itemize}
   \setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
-  \item \textbf{Al subir de 100 a 200 y 300 fotos:} las tres versiones mejoraron en todas las métricas cada vez que sumamos 100 imágenes. El brinco más grande estuvo de 100 a 200: en AP@50, YOLOv5 subió +0.042 (+52.1\%), YOLO11 +0.030 (+31.1\%) y YOLOv8 +0.028 (+27.9\%). De 200 a 300 siguieron subiendo, pero ya con saltos más chicos (+0.007 a +0.011), que es lo normal cuando uno sigue metiendo datos.
+  \item \textbf{Al subir de 100 a 200 y 300 fotos:} las tres versiones mejoraron en todas las métricas cada vez que sumamos 100 imágenes. El brinco más grande estuvo de 100 a 200: en AP@50, YOLOv5 subió +0.042 (+52.1\%), YOLO11 +0.030 (+31.1\%) y YOLOv8 +0.028 (+27.9\%). De 200 a 300 siguieron subiendo, pero con saltos más chicos (+0.007 a +0.011), algo esperable al seguir agregando datos.
   \item \textbf{Few-Shot contra los modelos Base (COCO):} con 300 fotos, los modelos \textit{few-shot} todavía quedan \textbf{por debajo} de sus modelos base en AP@50 (0.1369 vs 0.1571 en YOLOv8, 0.1359 vs 0.1484 en YOLO11 y 0.1297 vs 0.1395 en YOLOv5), aunque se acercan bastante considerando que los base se entrenaron en $\sim$118,000 fotos de COCO. En la Figura~\ref{fig:scaling} el \textit{recall} de los \textit{few-shot} aparece un poco arriba del base desde las 200 fotos (por ejemplo 19.59\% vs 18.08\% en YOLOv8), pero su precisión es mucho menor (32.51\% vs 41.81\%): como explicamos en la sección de métricas, eso refleja un umbral de confianza distinto y no una mejor detección.
-  \item \textbf{Por qué la precisión y el AP@50 salen bajos:} incluso los modelos base sacan números bajos aquí (AP@50 de 0.140 a 0.157) porque en 86\% de las fotos las personas miden menos de 32 px y más de la mitad están algo tapadas. Además, los modelos \textit{few-shot} solo vieron 300 imágenes (0.25\% de COCO) y su \texttt{Detect} usa grillas un poco más gruesas (\texttt{[16, 32, 32]} en lugar de \texttt{[8, 16, 32]}); por eso la diferencia se nota más en \texttt{mAP@50-95} ($\sim$0.035 vs $\sim$0.054), donde cuenta mucho que la caja quede bien pegada a la persona.
-  \item \textbf{Velocidad (FPS):} meter la rama de \textit{reweighting} casi no volvió más lentos a los modelos (solo bajaron entre 2 y 6 FPS totales frente al base). \textbf{YOLOv8} fue el más rápido (143.4--147.0 FPS totales, 213--220 FPS de inferencia), luego \textbf{YOLOv5} (135.1--140.1 FPS) y al final \textbf{YOLO11} (111.4--120.3 FPS). Aunque YOLO11 tiene menos parámetros (4.74M vs 5.88M), sus capas extra y el bloque \texttt{C2PSA} le agregan un poquito de tiempo cuando procesa de una foto en una. Igual los tres sobran para video en tiempo real (30 FPS).
-  \item \textbf{Durante el entrenamiento:} en la Figura~\ref{fig:curves} la pérdida de validación baja rápido en las primeras 15--20 épocas y luego se queda pareja cerca de 5.2 sin volver a subir. Eso nos dice que congelar el \textit{backbone} y el \textit{neck} ayudó a que no memorizaran las 300 fotos. Los mejores pesos salieron entre las épocas 74 y 97.
+  \item \textbf{Por qué la precisión y el AP@50 salen bajos:} incluso los modelos base sacan números bajos aquí (AP@50 de 0.140 a 0.157) porque en 86\% de las fotos las personas miden menos de 32 px y más de la mitad están algo tapadas. Además, los modelos \textit{few-shot} solo se ajustaron con 300 imágenes de VisDrone (0.25\% del tamaño de COCO) y su \texttt{Detect} usa grillas un poco más gruesas (\texttt{[16, 32, 32]} en lugar de \texttt{[8, 16, 32]}); por eso la diferencia se nota más en \texttt{mAP@50-95} ($\sim$0.035 vs $\sim$0.054), donde cuenta mucho que la caja quede bien pegada a la persona.
+  \item \textbf{Velocidad (FPS):} meter la rama de \textit{reweighting} casi no volvió más lentos a los modelos (con 300 fotos bajaron entre 2.7 y 5.8 FPS totales frente al base). \textbf{YOLOv8} fue el más rápido (143.4--147.0 FPS totales, 213--220 FPS de inferencia), luego \textbf{YOLOv5} (135.1--140.1 FPS) y al final \textbf{YOLO11} (111.4--120.3 FPS). Aunque YOLO11 tiene menos parámetros (4.74M vs 5.88M), sus capas extra y el bloque \texttt{C2PSA} le agregan un poquito de tiempo cuando procesa de una foto en una. De todos modos, los tres superan con holgura los 30 FPS que pide el video en tiempo real.
+  \item \textbf{Durante el entrenamiento:} en la Figura~\ref{fig:curves} la pérdida de validación baja rápido en las primeras 15--20 épocas y luego se queda pareja cerca de 5.2 sin volver a subir. Eso sugiere que congelar el \textit{backbone} y el \textit{neck} ayudó a que no memorizaran las 300 fotos. Los mejores pesos salieron entre las épocas 74 y 97.
 \end{itemize}
 
 % ========================== 7. ANÁLISIS Y CONCLUSIONES ==========================
@@ -583,7 +583,7 @@ Por su lado, \textbf{YOLOv5-FewShot} fue al que más le costó con 100 fotos (AP
 \end{itemize}
 
 \subsection{Conclusión}
-Con este proyecto comprobamos que adaptar modelos YOLO congelando las capas base y agregando una rama de \textit{reweighting} sí funciona, incluso con solo 100 a 300 fotos y una GPU de laptop de 4 GB. En un dataset difícil como VisDrone2019-DET, 300 fotos no alcanzan para igualar la precisión de un modelo entrenado con más de cien mil imágenes de COCO, pero sí sirven para acercarse en AP@50 (alrededor de 0.13 contra 0.14--0.16 del base), todo manteniendo velocidades muy por arriba de tiempo real.
+Con este proyecto vimos que es viable adaptar modelos YOLO congelando las capas base y agregando una rama de \textit{reweighting}, incluso con solo 100 a 300 fotos y una GPU de laptop de 4 GB. En un dataset difícil como VisDrone2019-DET, 300 fotos no alcanzan para igualar la precisión de un modelo entrenado con más de cien mil imágenes de COCO, pero sí sirven para acercarse en AP@50 (alrededor de 0.13 contra 0.14--0.16 del base), manteniendo velocidades muy por encima del tiempo real.
 
 % ========================== REFERENCIAS ==========================
 \vspace{6pt}
@@ -594,7 +594,7 @@ Con este proyecto comprobamos que adaptar modelos YOLO congelando las capas base
   \bibitem{visdrone}
   P. Zhu, L. Wen, D. Du, X. Bian, H. Fan, Q. Hu, and H. Ling,
   ``Detection and Tracking Meet Drones Challenge,''
-  \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 44, no. 11, pp. 7380--7399, 2021.
+  \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI)}, vol. 44, no. 11, pp. 7380--7399, 2022.
 
   \bibitem{yolo}
   J. Redmon, S. Divvala, R. Girshick, and A. Farhadi,
